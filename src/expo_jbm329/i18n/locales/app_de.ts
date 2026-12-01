@@ -2906,7 +2906,7 @@ Weitere Informationen finden Sie in den Protokollen.</translation>
         <translation>Verbindung testen</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="731" />
+        <location filename="../../app/settings/connection_editor.py" line="724" />
         <location filename="../../app/settings/connection_editor.py" line="276" />
         <source>Delete</source>
         <translation>Löschen</translation>
@@ -2961,69 +2961,69 @@ Weitere Informationen finden Sie in den Protokollen.</translation>
         <translation>SQLite-Dateien (*.db *.sqlite *.sqlite3);;Alle Dateien (*.*)</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="818" />
+        <location filename="../../app/settings/connection_editor.py" line="805" />
         <location filename="../../app/settings/connection_editor.py" line="675" />
         <source>Connection error</source>
         <translation>Verbindungsfehler</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="688" />
+        <location filename="../../app/settings/connection_editor.py" line="681" />
         <source>New connection</source>
         <translation>Neue Verbindung</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="689" />
+        <location filename="../../app/settings/connection_editor.py" line="682" />
         <source>Name:</source>
         <translation>Name:</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="779" />
-        <location filename="../../app/settings/connection_editor.py" line="698" />
+        <location filename="../../app/settings/connection_editor.py" line="768" />
+        <location filename="../../app/settings/connection_editor.py" line="691" />
         <source>Failure</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="698" />
+        <location filename="../../app/settings/connection_editor.py" line="691" />
         <source>There is already a connection with that name.</source>
         <translation>Es ist bereits eine Verbindung mit diesem Namen vorhanden.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="732" />
+        <location filename="../../app/settings/connection_editor.py" line="725" />
         <source>Do you want to delete the connection '{name}'?</source>
         <translation>Möchten Sie die Verbindung „{name}“ löschen?</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="768" />
+        <location filename="../../app/settings/connection_editor.py" line="757" />
         <source>Saved</source>
         <translation>Gespeichert</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="768" />
+        <location filename="../../app/settings/connection_editor.py" line="757" />
         <source>Changes saved successfully.</source>
         <translation>Änderungen erfolgreich gespeichert.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="779" />
+        <location filename="../../app/settings/connection_editor.py" line="768" />
         <source>No connection selected.</source>
         <translation>Keine Verbindung ausgewählt.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="807" />
+        <location filename="../../app/settings/connection_editor.py" line="794" />
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="807" />
+        <location filename="../../app/settings/connection_editor.py" line="794" />
         <source>Connection succeeded!</source>
         <translation>Verbindung erfolgreich hergestellt!</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="810" />
+        <location filename="../../app/settings/connection_editor.py" line="797" />
         <source>Unknown error.</source>
         <translation>Unbekannter Fehler.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="819" />
+        <location filename="../../app/settings/connection_editor.py" line="806" />
         <source>Could not connect.
 
 {error}</source>
@@ -4018,12 +4018,12 @@ Weitere Informationen finden Sie in den Protokollen.</translation>
         <translation>f(x):</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="177" />
+        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="178" />
         <source>Unable to open link</source>
         <translation>Link kann nicht geöffnet werden</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="178" />
+        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="179" />
         <source>The user manual could not be opened.
 
 {url}</source>
@@ -4032,7 +4032,7 @@ Weitere Informationen finden Sie in den Protokollen.</translation>
 {url}</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="207" />
+        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="208" />
         <source>Enter column name and formula.</source>
         <translation>Geben Sie einen Spaltennamen und eine Formel ein.</translation>
     </message>
@@ -4393,46 +4393,46 @@ Möchten Sie fortfahren?</translation>
 </context><context>
     <name>ExpoStudio</name>
     <message>
-        <location filename="../../app/expo_studio.py" line="529" />
+        <location filename="../../app/expo_studio.py" line="530" />
         <location filename="../../app/expo_studio.py" line="117" />
         <source>Expo studio</source>
         <translation>Expo Studio</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="532" />
+        <location filename="../../app/expo_studio.py" line="533" />
         <location filename="../../app/expo_studio.py" line="174" />
         <source>Database connections</source>
         <translation>Datenbankverbindungen</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="533" />
+        <location filename="../../app/expo_studio.py" line="534" />
         <location filename="../../app/expo_studio.py" line="197" />
         <source>Files</source>
         <translation>Dateien</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="534" />
+        <location filename="../../app/expo_studio.py" line="535" />
         <location filename="../../app/expo_studio.py" line="217" />
         <source>REST connections</source>
         <translation>REST-Verbindungen</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="449" />
+        <location filename="../../app/expo_studio.py" line="450" />
         <source>Logg settings reloaded.</source>
         <translation>Protokolleinstellungen neu geladen.</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="462" />
+        <location filename="../../app/expo_studio.py" line="463" />
         <source>Settings reloaded.</source>
         <translation>Einstellungen neu geladen.</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="505" />
+        <location filename="../../app/expo_studio.py" line="506" />
         <source>Unable to open link</source>
         <translation>Link kann nicht geöffnet werden</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="506" />
+        <location filename="../../app/expo_studio.py" line="507" />
         <source>The user manual could not be opened.
 
 {url}</source>
@@ -4441,22 +4441,22 @@ Möchten Sie fortfahren?</translation>
 {url}</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="574" />
+        <location filename="../../app/expo_studio.py" line="575" />
         <source>No active jobs to cancel.</source>
         <translation>Keine aktiven Aufträge zum Abbrechen.</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="590" />
+        <location filename="../../app/expo_studio.py" line="591" />
         <source>Cancelling active jobs…</source>
         <translation>Aktive Aufträge werden abgebrochen …</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="623" />
+        <location filename="../../app/expo_studio.py" line="624" />
         <source>Confirm exit</source>
         <translation>Beenden bestätigen</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="624" />
+        <location filename="../../app/expo_studio.py" line="625" />
         <source>Do you want to quit the application?</source>
         <translation>Möchten Sie die Anwendung beenden?</translation>
     </message>
@@ -5616,97 +5616,97 @@ Gespeichert unter:
 </context><context>
     <name>JoinController</name>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="50" />
+        <location filename="../../workbench/controllers/join_controller.py" line="51" />
         <source>Large dataset detected</source>
         <translation>Großer Datensatz erkannt</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="51" />
+        <location filename="../../workbench/controllers/join_controller.py" line="52" />
         <source>⚠ This join may produce a very large dataset (~{rows} rows)</source>
         <translation>⚠ Diese Verknüpfung kann einen sehr großen Datensatz erzeugen (~{rows} Zeilen)</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="52" />
+        <location filename="../../workbench/controllers/join_controller.py" line="53" />
         <source>Do you want to continue?</source>
         <translation>Möchten Sie fortfahren?</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="53" />
+        <location filename="../../workbench/controllers/join_controller.py" line="54" />
         <source>Warning</source>
         <translation>Warnung</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="54" />
+        <location filename="../../workbench/controllers/join_controller.py" line="55" />
         <source>Joining on float columns may lead to unpredictable results.</source>
         <translation>Das Verknüpfen über Gleitkommaspalten kann zu unvorhersehbaren Ergebnissen führen.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="55" />
+        <location filename="../../workbench/controllers/join_controller.py" line="56" />
         <source>Unsafe join</source>
         <translation>Unsichere Verknüpfung</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="56" />
+        <location filename="../../workbench/controllers/join_controller.py" line="57" />
         <source>Joining on float columns with many-to-many cardinality is unsafe and has been blocked.</source>
         <translation>Die Verknüpfung über Gleitkommaspalten mit Viele-zu-viele-Kardinalität ist unsicher und wurde blockiert.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="59" />
+        <location filename="../../workbench/controllers/join_controller.py" line="60" />
         <source>Join blocked</source>
         <translation>Verknüpfung blockiert</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="60" />
+        <location filename="../../workbench/controllers/join_controller.py" line="61" />
         <source>Estimated result too large.</source>
         <translation>Geschätztes Ergebnis zu umfangreich.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="62" />
+        <location filename="../../workbench/controllers/join_controller.py" line="63" />
         <source>join datasets</source>
         <translation>Datensätze verknüpfen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="63" />
+        <location filename="../../workbench/controllers/join_controller.py" line="64" />
         <source>Joining datasets: {left} + {right}</source>
         <translation>Datensätze werden verknüpft: {left} + {right}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="64" />
+        <location filename="../../workbench/controllers/join_controller.py" line="65" />
         <source>Join completed: {left} + {right}</source>
         <translation>Verknüpfung abgeschlossen: {left} + {right}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="66" />
+        <location filename="../../workbench/controllers/join_controller.py" line="67" />
         <source>preview join</source>
         <translation>Verknüpfungsvorschau</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="67" />
+        <location filename="../../workbench/controllers/join_controller.py" line="68" />
         <source>Generating join preview: {left} + {right}</source>
         <translation>Verknüpfungsvorschau wird erstellt: {left} + {right}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="69" />
+        <location filename="../../workbench/controllers/join_controller.py" line="70" />
         <source>Joined data</source>
         <translation>Verknüpfte Daten</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="70" />
+        <location filename="../../workbench/controllers/join_controller.py" line="71" />
         <source>Join cancelled.</source>
         <translation>Verknüpfung abgebrochen.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="72" />
+        <location filename="../../workbench/controllers/join_controller.py" line="73" />
         <source>Join too large, operation aborted</source>
         <translation>Verknüpfung zu umfangreich, Vorgang abgebrochen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="73" />
+        <location filename="../../workbench/controllers/join_controller.py" line="74" />
         <source>Failure</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="74" />
+        <location filename="../../workbench/controllers/join_controller.py" line="75" />
         <source>Could not complete join.
 {error}</source>
         <translation>Verknüpfung konnte nicht abgeschlossen werden.
@@ -5983,22 +5983,22 @@ Gespeichert unter:
 </context><context>
     <name>JoinPreviewDialog</name>
     <message>
-        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="60" />
+        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="63" />
         <source>Join preview</source>
         <translation>Verknüpfungsvorschau</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="114" />
+        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="120" />
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="138" />
+        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="144" />
         <source>Unable to open link</source>
         <translation>Link kann nicht geöffnet werden</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="139" />
+        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="145" />
         <source>The user manual could not be opened.
 
 {url}</source>
@@ -9387,132 +9387,137 @@ Dauer: {sec:.2f}s{sample}</translation>
         <translation>Nur Buchstaben beibehalten</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="110" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="108" />
+        <source>Replace Excel errors with missing…</source>
+        <translation>Excel-Fehler durch fehlende Werte ersetzen …</translation>
+    </message>
+    <message>
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="111" />
         <source>Fill missing values…</source>
         <translation>Fehlende Werte ersetzen …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="111" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="112" />
         <source>Mean</source>
         <translation>Mittelwert</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="112" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="113" />
         <source>Median</source>
         <translation>Median</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="113" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="114" />
         <source>Mode</source>
         <translation>Modus</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="114" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="115" />
         <source>Custom value…</source>
         <translation>Benutzerdefinierter Wert …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="117" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="118" />
         <source>Datatype…</source>
         <translation>Datentyp …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="118" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="119" />
         <source>Convert to category…</source>
         <translation>In Kategorie konvertieren …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="119" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="120" />
         <source>Convert to text (string)</source>
         <translation>In Text (Zeichenfolge) konvertieren</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="120" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="121" />
         <source>Convert to integer (Int64)</source>
         <translation>In Ganzzahl (Int64) konvertieren</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="121" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="122" />
         <source>Convert to float (Float64)</source>
         <translation>In Gleitkommazahl (Float64) konvertieren</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="122" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="123" />
         <source>Convert to datetime…</source>
         <translation>In Datum und Uhrzeit konvertieren …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="123" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="124" />
         <source>Convert to date…</source>
         <translation>In Datum konvertieren …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="124" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="125" />
         <source>Convert to boolean…</source>
         <translation>In Boolean konvertieren …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="125" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="126" />
         <source>Rename category…</source>
         <translation>Kategorie umbenennen …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="126" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="127" />
         <source>Set category order…</source>
         <translation>Kategorienreihenfolge festlegen …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="127" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="128" />
         <source>Remove unused categories</source>
         <translation>Nicht verwendete Kategorien entfernen</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="130" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="131" />
         <source>Filter rows…</source>
         <translation>Zeilen filtern …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="131" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="132" />
         <source>Equals…</source>
         <translation>Gleich …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="132" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="133" />
         <source>Contains…</source>
         <translation>Enthält …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="133" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="134" />
         <source>Is empty</source>
         <translation>Ist leer</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="134" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="135" />
         <source>Is not empty</source>
         <translation>Ist nicht leer</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="135" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="136" />
         <source>Compare…</source>
         <translation>Vergleichen …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="136" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="137" />
         <source>Between…</source>
         <translation>Zwischen …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="139" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="140" />
         <source>Split column…</source>
         <translation>Spalte teilen …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="140" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="141" />
         <source>Merge columns…</source>
         <translation>Spalten zusammenführen …</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="141" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="142" />
         <source>Derived column…</source>
         <translation>Abgeleitete Spalte …</translation>
     </message>
@@ -9863,6 +9868,46 @@ Dauer: {sec:.2f}s{sample}</translation>
         <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="93" />
         <source>Inserted '{insert_text}' at position {position} in column: {column_name}</source>
         <translation>„{insert_text}“ an Position {position} in Spalte eingefügt: {column_name}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="95" />
+        <source>replace Excel errors with missing</source>
+        <translation>Excel-Fehler durch fehlende Werte ersetzen</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="96" />
+        <source>Replace Excel errors with missing</source>
+        <translation>Excel-Fehler durch fehlende Werte ersetzen</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="97" />
+        <source>Column '{column_name}' contains no Excel error values.</source>
+        <translation>Die Spalte '{column_name}' enthält keine Excel-Fehlerwerte.</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="98" />
+        <source>Error values to replace with missing values (number of cells):</source>
+        <translation>Fehlerwerte, die durch fehlende Werte ersetzt werden sollen (Anzahl Zellen):</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="99" />
+        <source>All error values: {count}</source>
+        <translation>Alle Fehlerwerte: {count}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="100" />
+        <source>{error_value}: {count}</source>
+        <translation>{error_value}: {count}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="101" />
+        <source>Replacing Excel errors with missing values in column: {column_name}</source>
+        <translation>Excel-Fehler werden in Spalte durch fehlende Werte ersetzt: {column_name}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="102" />
+        <source>Replaced Excel error values with missing in column: {column_name} ({count})</source>
+        <translation>Excel-Fehlerwerte in Spalte durch fehlende Werte ersetzt: {column_name} ({count})</translation>
     </message>
 </context><context>
     <name>ResultTabHeaderColumnActions</name>
@@ -10558,160 +10603,160 @@ Dauer: {sec:.2f}s{sample}</translation>
 </context><context>
     <name>ResultTabManager</name>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="175" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="177" />
         <source>Failure</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="176" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="178" />
         <source>Could not read column:
 {error}</source>
         <translation>Spalte konnte nicht gelesen werden:
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="177" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="179" />
         <source>Could not load data: 
 {error}</source>
         <translation>Daten konnten nicht geladen werden: 
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="178" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="180" />
         <source>Could not update data: 
 {error}</source>
         <translation>Daten konnten nicht aktualisiert werden: 
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="179" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="181" />
         <source>Could not perform the operation:
 {error}</source>
         <translation>Der Vorgang konnte nicht ausgeführt werden:
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="181" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="183" />
         <source>Not available</source>
         <translation>Keine Daten verfügbar</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="182" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="184" />
         <source>No data available for this view</source>
         <translation>Keine Daten für diese Ansicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="183" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="185" />
         <source>Invalid column index: {column}</source>
         <translation>Ungültiger Spaltenindex: {column}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="184" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="186" />
         <source>Column not available anymore.</source>
         <translation>Spalte nicht mehr verfügbar.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="187" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="189" />
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="188" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="190" />
         <source>Nothing to undo.</source>
         <translation>Nichts rückgängig zu machen.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="189" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="191" />
         <source>Last action undone</source>
         <translation>Letzte Aktion rückgängig gemacht</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="190" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="192" />
         <source>Restoring previous state…</source>
         <translation>Vorheriger Zustand wird wiederhergestellt …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="193" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="195" />
         <source>Rename tab</source>
         <translation>Tab umbenennen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="194" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="196" />
         <source>New name:</source>
         <translation>Neuer Name:</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="195" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="197" />
         <source>Rename…</source>
         <translation>Umbenennen …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="196" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="198" />
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="197" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="199" />
         <source>Close others</source>
         <translation>Andere schließen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="198" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="200" />
         <source>Close all to the right</source>
         <translation>Alle rechts schließen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="199" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="201" />
         <source>Close all</source>
         <translation>Alle schließen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="200" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="202" />
         <source>Join…</source>
         <translation>Verknüpfen …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="201" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="203" />
         <source>Concatenate…</source>
         <translation>Verketten …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="202" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="204" />
         <source>Reshape…</source>
         <translation>Umformen…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="203" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="205" />
         <source>Remove duplicate rows</source>
         <translation>Doppelte Zeilen entfernen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="206" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="208" />
         <source>Processing data…</source>
         <translation>Daten werden verarbeitet …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="207" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="209" />
         <source>Updating table…</source>
         <translation>Tabelle wird aktualisiert …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="208" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="210" />
         <source>Loading data…</source>
         <translation>Daten werden geladen …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="209" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="211" />
         <source>Preparing dataset…</source>
         <translation>Datensatz wird vorbereitet …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="210" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="212" />
         <source>pending…</source>
         <translation>Ausstehend …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="211" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="213" />
         <source>Formatting cell values…</source>
         <translation>Zellwerte werden formatiert …</translation>
     </message>
@@ -10899,42 +10944,47 @@ Dauer: {sec:.2f}s{sample}</translation>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="64" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="66" />
         <source>Connect</source>
         <translation>Verbinden</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="65" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <source>Properties</source>
+        <translation>Eigenschaften</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
         <source>Disconnect</source>
         <translation>Trennen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="66" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
         <source>Loading schema…</source>
         <translation>Schema wird geladen …</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
         <source>Tables</source>
         <translation>Tabellen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="68" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
         <source>Views</source>
         <translation>Ansichten</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="69" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
         <source>Finished loading schema</source>
         <translation>Laden des Schemas abgeschlossen</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="70" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
         <source>Failure</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="71" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
         <source>Could not load schema. 
 
 {error}</source>
@@ -10943,24 +10993,219 @@ Dauer: {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="72" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
         <source>Failed to load schema</source>
         <translation>Schema konnte nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="73" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
         <source>(Columns …)</source>
         <translation>(Spalten …)</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="74" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
         <source>Preloading schema… {done}/{total}</source>
         <translation>Schema wird vorab geladen … {done}/{total}</translation>
     </message>
+</context><context>
+    <name>SchemaObjectPropertiesController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="53" />
+        <source>Load object properties</source>
+        <translation>Objekteigenschaften laden</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="54" />
+        <source>Could not load properties.
+
+{error}</source>
+        <translation>Eigenschaften konnten nicht geladen werden.
+
+{error}</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="55" />
+        <source>Properties loading did not complete.</source>
+        <translation>Das Laden der Eigenschaften wurde nicht abgeschlossen.</translation>
+    </message>
+</context><context>
+    <name>SchemaObjectPropertiesDialog</name>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="49" />
+        <source>Only metadata visible to your database user is shown.</source>
+        <translation>Es werden nur Metadaten angezeigt, die für Ihren Datenbankbenutzer sichtbar sind.</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="66" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="56" />
+        <source>Description</source>
+        <translation>Beschreibung</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="72" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="61" />
+        <source>Column</source>
+        <translation>Spalte</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="62" />
+        <source>Data type</source>
+        <translation>Datentyp</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="63" />
+        <source>Nullable</source>
+        <translation>NULL zulässig</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="64" />
+        <source>Default</source>
+        <translation>Standardwert</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="78" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="71" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="65" />
+        <source>Constraints</source>
+        <translation>Constraints</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="68" />
+        <source>Property</source>
+        <translation>Eigenschaft</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="68" />
+        <source>Value</source>
+        <translation>Wert</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="70" />
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="73" />
+        <source>References</source>
+        <translation>Verweise</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="74" />
+        <source>Definition</source>
+        <translation>Definition</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="76" />
+        <source>Columns</source>
+        <translation>Spalten</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="77" />
+        <source>Extended properties</source>
+        <translation>Erweiterte Eigenschaften</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="92" />
+        <source>Retry</source>
+        <translation>Erneut versuchen</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="95" />
+        <source>Copy selected cells</source>
+        <translation>Ausgewählte Zellen kopieren</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="103" />
+        <source>Properties (table: {name})</source>
+        <translation>Eigenschaften (Tabelle: {name})</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="105" />
+        <source>Properties (view: {name})</source>
+        <translation>Eigenschaften (Sicht: {name})</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="136" />
+        <source>Not set</source>
+        <translation>Nicht festgelegt</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="137" />
+        <source>Not applicable</source>
+        <translation>Nicht zutreffend</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="138" />
+        <source>Not supported</source>
+        <translation>Nicht unterstützt</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="139" />
+        <source>Unavailable</source>
+        <translation>Nicht verfügbar</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="144" />
+        <source>Primary key</source>
+        <translation>Primärschlüssel</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="145" />
+        <source>Foreign key</source>
+        <translation>Fremdschlüssel</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="146" />
+        <source>Unique</source>
+        <translation>Eindeutig</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="208" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="147" />
+        <source>Check</source>
+        <translation>Prüfbedingung</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="153" />
+        <source>Loading properties...</source>
+        <translation>Eigenschaften werden geladen...</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="172" />
+        <source>The connection changed. Close this dialog and reopen Properties.</source>
+        <translation>Die Verbindung wurde geändert. Schließen Sie diesen Dialog und öffnen Sie Eigenschaften erneut.</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="245" />
+        <source>Identity</source>
+        <translation>Identität</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="246" />
+        <source>Generated</source>
+        <translation>Generiert</translation>
+    </message>
+    <message>
         <source>Properties</source>
-        <translation>Eigenschaften</translation>
+        <translation type="vanished">Eigenschaften</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation type="vanished">Tabelle</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation type="vanished">Sicht</translation>
     </message>
 </context><context>
     <name>SettingsEditor</name>
@@ -12027,205 +12272,4 @@ Tastenkombination: Ctrl+Z</translation>
         <source>Analyze data</source>
         <translation>Daten analysieren</translation>
     </message>
-</context><context>
-    <name>SchemaObjectPropertiesController</name>
-    <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="53" />
-        <source>Load object properties</source>
-        <translation>Objekteigenschaften laden</translation>
-    </message>
-    <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="54" />
-        <source>Could not load properties.
-
-{error}</source>
-        <translation>Eigenschaften konnten nicht geladen werden.
-
-{error}</translation>
-    </message>
-    <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="55" />
-        <source>Properties loading did not complete.</source>
-        <translation>Das Laden der Eigenschaften wurde nicht abgeschlossen.</translation>
-    </message>
-</context>
-<context>
-    <name>SchemaObjectPropertiesDialog</name>
-    <message>
-        <source>Properties</source>
-        <translation type="vanished">Eigenschaften</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="52" />
-        <source>Only metadata visible to your database user is shown.</source>
-        <translation>Es werden nur Metadaten angezeigt, die für Ihren Datenbankbenutzer sichtbar sind.</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="67" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="58" />
-        <source>Description</source>
-        <translation>Beschreibung</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="73" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="62" />
-        <source>Column</source>
-        <translation>Spalte</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="63" />
-        <source>Data type</source>
-        <translation>Datentyp</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="64" />
-        <source>Nullable</source>
-        <translation>NULL zulässig</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="65" />
-        <source>Default</source>
-        <translation>Standardwert</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="79" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="72" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="66" />
-        <source>Constraints</source>
-        <translation>Constraints</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="69" />
-        <source>Property</source>
-        <translation>Eigenschaft</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="69" />
-        <source>Value</source>
-        <translation>Wert</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="71" />
-        <source>Name</source>
-        <translation>Name</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="74" />
-        <source>References</source>
-        <translation>Verweise</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="75" />
-        <source>Definition</source>
-        <translation>Definition</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="77" />
-        <source>Columns</source>
-        <translation>Spalten</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="78" />
-        <source>Extended properties</source>
-        <translation>Erweiterte Eigenschaften</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="89" />
-        <source>Retry</source>
-        <translation>Erneut versuchen</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="92" />
-        <source>Copy selected cells</source>
-        <translation>Ausgewählte Zellen kopieren</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="122" />
-        <source>Yes</source>
-        <translation>Ja</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="122" />
-        <source>No</source>
-        <translation>Nein</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="125" />
-        <source>Not set</source>
-        <translation>Nicht festgelegt</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="126" />
-        <source>Not applicable</source>
-        <translation>Nicht zutreffend</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="127" />
-        <source>Not supported</source>
-        <translation>Nicht unterstützt</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="128" />
-        <source>Unavailable</source>
-        <translation>Nicht verfügbar</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
-        <source>Primary key</source>
-        <translation>Primärschlüssel</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="134" />
-        <source>Foreign key</source>
-        <translation>Fremdschlüssel</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="135" />
-        <source>Unique</source>
-        <translation>Eindeutig</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="136" />
-        <source>Check</source>
-        <translation>Prüfbedingung</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="142" />
-        <source>Loading properties...</source>
-        <translation>Eigenschaften werden geladen...</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="158" />
-        <source>The connection changed. Close this dialog and reopen Properties.</source>
-        <translation>Die Verbindung wurde geändert. Schließen Sie diesen Dialog und öffnen Sie Eigenschaften erneut.</translation>
-    </message>
-    <message>
-        <source>Table</source>
-        <translation type="vanished">Tabelle</translation>
-    </message>
-    <message>
-        <source>View</source>
-        <translation type="vanished">Sicht</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="221" />
-        <source>Identity</source>
-        <translation>Identität</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="222" />
-        <source>Generated</source>
-        <translation>Generiert</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="99" />
-        <source>Properties (table: {name})</source>
-        <translation>Eigenschaften (Tabelle: {name})</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="101" />
-        <source>Properties (view: {name})</source>
-        <translation>Eigenschaften (Sicht: {name})</translation>
-    </message>
-</context>
-</TS>
+</context></TS>

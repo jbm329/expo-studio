@@ -1448,6 +1448,10 @@ class ResultTabManager:
             self._header_clean_actions.clean_keep_letters(view, column)
             return
 
+        if action_id == "clean.excel_errors":
+            self._header_clean_actions.clean_excel_errors(view, column)
+            return
+
         # ============================================================
         # Fill missing values
         # ============================================================

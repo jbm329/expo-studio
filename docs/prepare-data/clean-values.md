@@ -32,6 +32,31 @@ clean only the cells that were text already. For example, **Keep digits only**
 turns `-1.5` into `15` because it removes both the minus sign and decimal point.
 Review the result before converting the column to a numeric type.
 
+## Replace Excel errors with missing values {#excel-errors}
+
+Excel error cells such as `#N/A`, `#DIV/0!` or `#VALUE!` load as their error
+text, so they remain visible in the table. Empty Excel cells load as missing
+values and are shown blank. Expo Studio does not discard error values
+automatically.
+
+To turn error values into missing values:
+
+1. Right-click the column header and open **Cleanse data…**.
+2. Select **Replace Excel errors with missing…**.
+3. Choose **All error values** or a single error value. Each choice shows the
+   number of cells it affects.
+
+Only cells whose entire value exactly matches the chosen error text are
+changed; for example, `#n/a` or `#N/A text` are kept. Other values, the
+column's data type and all rows stay unchanged. If the column contains no
+error values, a message says so and nothing changes. Because a loaded error
+value is text, a cell that literally contains the text `#N/A` is treated the
+same way.
+
+For example, a column containing `0.25`, `#N/A` and `1` becomes `0.25`, a
+missing value and `1`, and can then be converted with
+**Convert to float (Float64)**.
+
 ## Replace a value from a cell {#replace-value}
 
 To replace a value using a cell as the starting point:
