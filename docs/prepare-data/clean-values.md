@@ -84,11 +84,16 @@ conversion:
 | **Convert to datetime…** or **Convert to date…** | Choose an input format or auto-detection. Date drops the time; datetime keeps it. |
 | **Convert to boolean…** | Specify which text values mean True and which mean False. Matching ignores letter case; trim surrounding whitespace first if needed. |
 
-With the default conversion behavior, values that cannot be parsed as a number,
-date or boolean become missing. For example, converting text values `12`,
-`unknown` and `8` to integers results in `12`, missing and `8`. Inspect the
-converted column before using it in calculations or analysis. The menu only
-enables conversions supported for the selected column.
+Integer and float conversions reject nonblank values that cannot be represented
+safely. Clean those values first, then convert; a failed conversion leaves the
+dataset unchanged. Empty and whitespace-only text becomes missing, while
+existing missing cells remain missing. For example, remove `"-"` from a mixed
+column containing `0.25`, `"-"` and `1` before converting it to float. The
+result keeps all three rows as `0.25`, missing and `1.0`. A stored Excel value
+of `0.25` remains `0.25` even when the workbook displays it with percentage
+formatting. Date and boolean conversions retain their existing handling of
+unparseable values. The menu only enables conversions supported for the
+selected column.
 
 ## Work with categories {#categories}
 

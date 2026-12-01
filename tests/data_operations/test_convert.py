@@ -6,7 +6,9 @@ from expo_jbm329.services.data_operations.convert import (
     to_category,
     to_datetime,
     to_float,
+    to_float_strict,
     to_integer,
+    to_integer_strict,
     to_string,
 )
 
@@ -65,6 +67,47 @@ def test_to_float_basic():
 
     assert out["a"].dtype == "float64"
     assert out["a"].tolist() == [1.5, 2.0]
+
+
+def test_to_float_strict_normalizes_blank_text_and_preserves_rows() -> None:
+    df = pd.DataFrame({"a": ["0.25", "", "  ", None, "1"]}, index=[10, 11, 12, 13, 14])
+    original = df.copy(deep=True)
+
+    out = to_float_strict(df, "a")
+
+    assert out["a"].dtype == "float64"
+    assert len(out) == len(df)
+    assert out.index.equals(df.index)
+    assert out["a"].iloc[0] == 0.25
+    assert out["a"].iloc[4] == 1.0
+    assert out["a"].iloc[[1, 2, 3]].isna().all()
+    pd.testing.assert_frame_equal(df, original)
+
+
+@pytest.mark.parametrize("invalid", ["-", "NaN", "1e400", "9007199254740993"])
+def test_to_float_strict_rejects_nonblank_values_that_cannot_be_preserved(invalid: str) -> None:
+    df = pd.DataFrame({"a": ["0.25", invalid]})
+
+    with pytest.raises(TypeError, match="clean invalid values"):
+        to_float_strict(df, "a")
+
+
+def test_to_integer_strict_normalizes_blanks_and_preserves_nullable_values() -> None:
+    df = pd.DataFrame({"a": ["1", "", "  ", 2.0, None]}, index=[10, 11, 12, 13, 14])
+
+    out = to_integer_strict(df, "a")
+
+    assert out["a"].dtype.name == "Int64"
+    assert out["a"].tolist() == [1, pd.NA, pd.NA, 2, pd.NA]
+    assert out.index.equals(df.index)
+
+
+@pytest.mark.parametrize("invalid", ["1.5", "9223372036854775808", "not a number"])
+def test_to_integer_strict_rejects_fractional_or_unrepresentable_values(invalid: str) -> None:
+    df = pd.DataFrame({"a": ["1", invalid]})
+
+    with pytest.raises(TypeError, match="clean invalid or fractional values"):
+        to_integer_strict(df, "a")
 
 
 # =====================================================================

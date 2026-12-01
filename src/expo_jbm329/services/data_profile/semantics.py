@@ -19,6 +19,7 @@ from typing import Literal
 
 import pandas as pd
 
+from expo_jbm329.services.data_operations.convert import to_numeric_series_strict
 from expo_jbm329.services.data_operations.dtypes import classify_series_dtype
 
 errors: Literal["raise", "coerce"] = "coerce"
@@ -79,6 +80,7 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
     non_null = s.dropna()
     sample_size = len(non_null)
     x_num: pd.Series | None = None
+    x_int: pd.Series | None = None
 
     if non_null.empty:
         # No semantic inference possible without non-null values
@@ -92,32 +94,16 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
     # --------------------------------------------------------------
 
     try:
-        with warnings.catch_warnings(record=False):
-            warnings.simplefilter("ignore", UserWarning)
-            x_raw = pd.to_numeric(non_null, errors="raise")
-
-        x_num = x_raw
-
-    except (
-        AttributeError,
-        ConnectionError,
-        FileNotFoundError,
-        IndexError,
-        KeyError,
-        LookupError,
-        OSError,
-        RuntimeError,
-        TypeError,
-        ValueError,
-    ):
+        x_num = to_numeric_series_strict(non_null, target="float")
+        can_be_float = True
+    except ValueError:
         pass
 
-    if x_num is not None:
-        can_be_float = True
-        can_be_int = bool((x_num % 1 == 0).all())
-    else:
-        can_be_float = False
-        can_be_int = False
+    try:
+        x_int = to_numeric_series_strict(non_null, target="integer")
+        can_be_int = True
+    except ValueError:
+        pass
 
     # ------------------------------------------------------------------
     # Numeric semantics
@@ -128,11 +114,16 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
     # Is it a year?
 
     if x_num is not None:
-        is_integer_like = bool((x_num % 1 == 0).all())
+        numeric_values = x_num.dropna()
+        is_integer_like = bool(not numeric_values.empty and (numeric_values % 1 == 0).all())
+    elif x_int is not None:
+        is_integer_like = not x_int.dropna().empty
 
-        if can_be_int:
-            xmin = int(x_num.min())
-            xmax = int(x_num.max())
+    if can_be_int and x_int is not None:
+        integer_values = x_int.dropna()
+        if not integer_values.empty:
+            xmin = int(integer_values.min())
+            xmax = int(integer_values.max())
             is_year_like = MIN_YEAR_VALUE <= xmin <= MAX_YEAR_VALUE and MIN_YEAR_VALUE <= xmax <= MAX_YEAR_VALUE
 
     # ------------------------------------------------------------------

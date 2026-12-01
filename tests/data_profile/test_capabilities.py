@@ -5,6 +5,8 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from expo_jbm329.services.data_operations.convert import to_float_strict
+from expo_jbm329.services.data_operations.text import clean_text
 from expo_jbm329.services.data_profile.capabilities import infer_series_capabilities
 from expo_jbm329.services.data_profile.semantics import infer_series_semantics
 
@@ -62,6 +64,24 @@ def test_mixed_numeric_text_values_are_cleanable_without_changing_semantic_type(
     assert capabilities.can_regex_text is True
     assert capabilities.can_fill_numeric is False
     assert capabilities.can_filter_numeric is False
+    assert semantics.can_be_int is False
+    assert semantics.can_be_float is False
+
+
+def test_cleaning_invalid_marker_enables_strict_float_conversion_without_dropping_rows() -> None:
+    source = pd.DataFrame({"percentage": [0.25, "-", 1, None]})
+
+    cleaned = clean_text(source, "percentage", remove="-")
+    semantics = infer_series_semantics(cleaned["percentage"])
+    capabilities = infer_series_capabilities(semantics, str(cleaned["percentage"].dtype))
+    converted = to_float_strict(cleaned, "percentage")
+
+    assert capabilities.can_convert_to_float is True
+    assert len(converted) == len(source)
+    assert converted["percentage"].iloc[0] == 0.25
+    assert pd.isna(converted["percentage"].iloc[1])
+    assert converted["percentage"].iloc[2] == 1.0
+    assert pd.isna(converted["percentage"].iloc[3])
 
 
 @pytest.mark.parametrize("outlier_position", [100, 500, 1000])

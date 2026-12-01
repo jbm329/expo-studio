@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QMenu, QStyleOptionViewItem, QTableView, QTabWidget,
 
 from expo_jbm329.gui.menus.result_tab_column_header_context_menu import ResultTabColumnHeaderContextMenu
 from expo_jbm329.gui.menus.result_tab_header_context import build_header_context
+from expo_jbm329.services.data_operations.text import clean_text
 from expo_jbm329.services.data_profile.profile_cache import ColumnProfileCache
 from expo_jbm329.workbench.controllers.result_tabs.result_tab_column_presentation_delegate import (
     ResultTabColumnPresentationDelegate,
@@ -105,9 +106,42 @@ def test_clean_menu_availability_for_mixed_numeric_text_values(only_one_selected
 
     assert context.semantics.semantic_dtype == "other"
     assert context.capabilities.can_clean_text is True
+    assert context.capabilities.can_convert_to_float is False
     assert clean_menu is not None
     assert clean_menu.isEnabled() is only_one_selected
     assert all(action.isEnabled() is only_one_selected for action in clean_actions)
+
+
+def test_float_conversion_menu_enables_after_cleaning_invalid_marker() -> None:
+    view = QTableView()
+    frame = pd.DataFrame({"percentage": [0.25, "-", 1, None]})
+    context = build_header_context(
+        view=view,
+        df=frame,
+        column=0,
+        column_name="percentage",
+        only_one_selected=True,
+    )
+    menu, action_map = ResultTabColumnHeaderContextMenu(view).build(context)
+    float_action = next(action for action, action_id in action_map.items() if action_id == "dtype.to_float")
+    assert not float_action.isEnabled()
+
+    cleaned = clean_text(frame, "percentage", remove="-")
+    cleaned_context = build_header_context(
+        view=view,
+        df=cleaned,
+        column=0,
+        column_name="percentage",
+        only_one_selected=True,
+    )
+    cleaned_menu, cleaned_action_map = ResultTabColumnHeaderContextMenu(view).build(cleaned_context)
+    cleaned_float_action = next(
+        action for action, action_id in cleaned_action_map.items() if action_id == "dtype.to_float"
+    )
+
+    assert cleaned_menu is not None
+    assert cleaned_context.capabilities.can_convert_to_float
+    assert cleaned_float_action.isEnabled()
 
 
 @pytest.fixture
