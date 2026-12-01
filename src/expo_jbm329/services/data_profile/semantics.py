@@ -141,30 +141,32 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
             # date-only means all times are exactly midnight
             is_date_only = not has_time_component
 
-    # Can be datetime?
-    try:
-        with warnings.catch_warnings(record=False):
-            warnings.simplefilter("ignore", UserWarning)
+    # Numeric values are not date candidates: pandas otherwise interprets them
+    # as offsets from its timestamp origin.
+    if semantic_dtype == "datetime" or not _contains_numeric_values(non_null):
+        try:
+            with warnings.catch_warnings(record=False):
+                warnings.simplefilter("ignore", UserWarning)
 
-            sample = non_null.iloc[: min(100, sample_size)]
-            parsed = pd.to_datetime(sample, errors=errors)
-            success_ratio = parsed.notna().mean()
+                sample = non_null.iloc[: min(100, sample_size)]
+                parsed = pd.to_datetime(sample, errors=errors)
+                success_ratio = parsed.notna().mean()
 
-            can_be_datetime = bool(success_ratio > DATETIME_SUCCESS_RATIO)
+                can_be_datetime = bool(success_ratio > DATETIME_SUCCESS_RATIO)
 
-    except (
-        AttributeError,
-        ConnectionError,
-        FileNotFoundError,
-        IndexError,
-        KeyError,
-        LookupError,
-        OSError,
-        RuntimeError,
-        TypeError,
-        ValueError,
-    ):
-        pass
+        except (
+            AttributeError,
+            ConnectionError,
+            FileNotFoundError,
+            IndexError,
+            KeyError,
+            LookupError,
+            OSError,
+            RuntimeError,
+            TypeError,
+            ValueError,
+        ):
+            pass
 
     # ------------------------------------------------------------------
     # Bool semantics
@@ -234,3 +236,13 @@ def _can_clean_text_values(series: pd.Series, semantic_dtype: str) -> bool:
             return False
 
     return has_text
+
+
+def _contains_numeric_values(series: pd.Series) -> bool:
+    """Detect numeric values anywhere in a candidate series, including mixed text."""
+    try:
+        numeric_values = pd.to_numeric(series, errors="coerce")
+    except (ArithmeticError, TypeError, ValueError):
+        return any(pd.api.types.is_number(value) and not pd.api.types.is_bool(value) for value in series)
+
+    return bool(numeric_values.notna().any())

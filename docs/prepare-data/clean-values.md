@@ -81,7 +81,7 @@ conversion:
 | **Convert to category…** | Store repeated labels as categories; see [Work with categories](#categories) for conversion options and maintenance. |
 | **Convert to text (string)** | Treats values as text. |
 | **Convert to integer (Int64)** or **Convert to float (Float64)** | Converts numeric-looking values to a numeric type. |
-| **Convert to datetime…** or **Convert to date…** | Choose an input format or auto-detection. Date drops the time; datetime keeps it. |
+| **Convert to datetime…** or **Convert to date…** | Choose an input format or auto-detection. Date drops the time; datetime keeps it. Numeric values are not treated as dates. |
 | **Convert to boolean…** | Specify which text values mean True and which mean False. Matching ignores letter case; trim surrounding whitespace first if needed. |
 
 Integer and float conversions reject nonblank values that cannot be represented
@@ -91,9 +91,10 @@ existing missing cells remain missing. For example, remove `"-"` from a mixed
 column containing `0.25`, `"-"` and `1` before converting it to float. The
 result keeps all three rows as `0.25`, missing and `1.0`. A stored Excel value
 of `0.25` remains `0.25` even when the workbook displays it with percentage
-formatting. Date and boolean conversions retain their existing handling of
-unparseable values. The menu only enables conversions supported for the
-selected column.
+formatting. Numeric values, including proportions, are not inferred as dates;
+date-like text and Excel cells already loaded as dates remain eligible. Date and
+boolean conversions retain their existing handling of unparseable values. The
+menu only enables conversions supported for the selected column.
 
 ## Work with categories {#categories}
 

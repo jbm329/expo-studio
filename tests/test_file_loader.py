@@ -21,6 +21,10 @@ from pyqvd.qvd import (
     TimeValue,
 )
 
+from expo_jbm329.services.data_operations.columns import sort_dataframe
+from expo_jbm329.services.data_operations.convert import to_float_strict
+from expo_jbm329.services.data_operations.text import clean_text
+from expo_jbm329.services.data_profile.semantics import infer_series_semantics
 from expo_jbm329.services.file_loader import FileLoader, OperationCancelledError
 from expo_jbm329.utils.dataframe_construction import dataframe_from_raw_values
 
@@ -87,11 +91,36 @@ def test_xlsx_percentage_mixed_column_preserves_stored_values(tmp_path: Path, lo
     workbook.close()
 
     frame = loader.load_df_auto(str(path))
+    original = frame.copy(deep=True)
 
     assert frame.shape == (3, 3)
     assert frame["record"].tolist() == ["first", "marker", "blank"]
     assert frame["percentage"].tolist() == [0.25, "-", None]
     assert frame["note"].tolist() == ["keep", "keep", "keep"]
+
+    ascending = sort_dataframe(frame, "percentage", ascending=True)
+    descending = sort_dataframe(frame, "percentage", ascending=False)
+    assert ascending["record"].tolist() == ["first", "marker", "blank"]
+    assert descending["record"].tolist() == ["marker", "first", "blank"]
+
+    semantics = infer_series_semantics(frame["percentage"])
+    assert semantics.can_be_datetime is False
+    assert semantics.can_be_float is False
+
+    cleaned = clean_text(descending, "percentage", remove="-")
+    cleaned_semantics = infer_series_semantics(cleaned["percentage"])
+    assert cleaned_semantics.can_be_datetime is False
+    assert cleaned_semantics.can_be_float is True
+
+    converted = to_float_strict(cleaned, "percentage")
+    numerically_sorted = sort_dataframe(converted, "percentage", ascending=True)
+
+    assert converted["percentage"].iloc[1] == 0.25
+    assert converted["percentage"].iloc[[0, 2]].isna().all()
+    assert numerically_sorted["record"].tolist() == ["first", "marker", "blank"]
+    assert numerically_sorted["note"].tolist() == ["keep", "keep", "keep"]
+    assert len(numerically_sorted) == len(frame)
+    pd.testing.assert_frame_equal(frame, original)
 
 
 @pytest.mark.parametrize("index_col", [0, "id"])

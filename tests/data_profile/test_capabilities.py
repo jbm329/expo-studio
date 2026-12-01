@@ -84,6 +84,28 @@ def test_cleaning_invalid_marker_enables_strict_float_conversion_without_droppin
     assert pd.isna(converted["percentage"].iloc[3])
 
 
+@pytest.mark.parametrize(
+    "values",
+    [
+        [0.25] * 100 + ["-", 1],
+        ["2024-01-01"] * 100 + [0.25],
+        ["2020"] * 100 + ["-"],
+    ],
+)
+def test_numeric_values_anywhere_in_series_are_not_inferred_as_dates(values: list[object]) -> None:
+    semantics = infer_series_semantics(pd.Series(values, dtype=object))
+
+    assert semantics.can_be_datetime is False
+
+
+def test_textual_dates_remain_eligible_for_datetime_conversion() -> None:
+    semantics = infer_series_semantics(pd.Series(["2024-01-01", "2024-01-03"], dtype="string"))
+    capabilities = infer_series_capabilities(semantics, "string")
+
+    assert semantics.can_be_datetime is True
+    assert capabilities.can_convert_to_datetime is True
+
+
 @pytest.mark.parametrize("outlier_position", [100, 500, 1000])
 def test_text_cleaning_rejects_nested_values_beyond_inference_samples(outlier_position: int) -> None:
     series = pd.Series(["text"] * outlier_position + [{"unsupported": True}], dtype=object)
