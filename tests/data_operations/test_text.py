@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import pandas as pd
 import pytest
 
@@ -219,3 +221,74 @@ def test_insert_text_negative_position():
     out = insert_text(df, "a", "-", -1)
 
     assert out["a"].iloc[0] == "abc-d"
+
+
+@pytest.mark.parametrize(
+    ("cleaner", "expected"),
+    [
+        (
+            lambda frame: clean_text(frame, "mixed", strip=True, remove="-"),
+            ["1.5", "12", "alpha   beta", "alpha Beta", pd.NA],
+        ),
+        (
+            lambda frame: normalize_whitespace(frame, "mixed"),
+            ["-1.5", "-12", "alpha beta", "alpha Beta", pd.NA],
+        ),
+        (
+            lambda frame: replace_text(frame, "mixed", "-", "marker"),
+            ["marker1.5", "marker12", "  alpha   beta  ", "alpha Beta", pd.NA],
+        ),
+        (
+            lambda frame: replace_values(frame, "mixed", "-12", ""),
+            ["-1.5", "", "  alpha   beta  ", "alpha Beta", pd.NA],
+        ),
+        (
+            lambda frame: remove_regex(frame, "mixed", r"\d"),
+            ["-.", "-", "  alpha   beta  ", "alpha Beta", pd.NA],
+        ),
+        (
+            lambda frame: insert_text(frame, "mixed", "X", 2),
+            ["-1X.5", "-1X2", "  Xalpha   beta  ", "alXpha Beta", pd.NA],
+        ),
+        (
+            lambda frame: extract_digits(frame, "mixed"),
+            ["15", "12", "", "", pd.NA],
+        ),
+        (
+            lambda frame: extract_letters(frame, "mixed"),
+            ["", "", "alphabeta", "alphaBeta", pd.NA],
+        ),
+        (
+            lambda frame: to_title_case(frame, "mixed"),
+            ["-1.5", "-12", "  Alpha   Beta  ", "Alpha Beta", pd.NA],
+        ),
+        (
+            lambda frame: capitalize_first(frame, "mixed"),
+            ["-1.5", "-12", "  alpha   beta  ", "Alpha beta", pd.NA],
+        ),
+        (
+            lambda frame: strip_chars(frame, "mixed", "-"),
+            ["1.5", "12", "  alpha   beta  ", "alpha Beta", pd.NA],
+        ),
+    ],
+)
+def test_text_cleaners_accept_mixed_columns_and_preserve_other_data(
+    cleaner: Callable[[pd.DataFrame], pd.DataFrame], expected: list[object]
+) -> None:
+    frame = pd.DataFrame(
+        {
+            "mixed": [-1.5, "-12", "  alpha   beta  ", "alpha Beta", None],
+            "other": pd.array([1, 2, 3, 4, 5], dtype="Int64"),
+        },
+        index=[10, 10, 20, 20, 30],
+    )
+    original = frame.copy(deep=True)
+
+    result = cleaner(frame)
+
+    expected_series = pd.Series(pd.array(expected, dtype="string"), name="mixed", index=frame.index)
+    pd.testing.assert_series_equal(result["mixed"], expected_series)
+    pd.testing.assert_series_equal(result["other"], original["other"])
+    assert len(result) == len(original)
+    pd.testing.assert_index_equal(result.index, original.index)
+    pd.testing.assert_frame_equal(frame, original)

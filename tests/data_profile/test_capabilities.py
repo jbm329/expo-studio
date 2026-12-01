@@ -2,12 +2,17 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pandas as pd
+import pytest
+
 from expo_jbm329.services.data_profile.capabilities import infer_series_capabilities
+from expo_jbm329.services.data_profile.semantics import infer_series_semantics
 
 
 def test_infer_series_capabilities_for_numeric_and_datetime():
     numeric = SimpleNamespace(
         semantic_dtype="float",
+        can_clean_text_values=False,
         has_time_component=False,
         can_be_int=True,
         can_be_float=True,
@@ -28,6 +33,7 @@ def test_infer_series_capabilities_for_numeric_and_datetime():
 def test_infer_series_capabilities_for_category_and_datetime():
     sem = SimpleNamespace(
         semantic_dtype="category",
+        can_clean_text_values=True,
         has_time_component=True,
         can_be_int=False,
         can_be_float=False,
@@ -42,3 +48,29 @@ def test_infer_series_capabilities_for_category_and_datetime():
     assert caps.can_regex_text is True
     assert caps.can_convert_to_category is True
     assert caps.can_edit_categories is True
+
+
+def test_mixed_numeric_text_values_are_cleanable_without_changing_semantic_type() -> None:
+    series = pd.Series([0.25, "-", 1, None], dtype=object)
+
+    semantics = infer_series_semantics(series)
+    capabilities = infer_series_capabilities(semantics, str(series.dtype))
+
+    assert semantics.semantic_dtype == "other"
+    assert semantics.can_clean_text_values is True
+    assert capabilities.can_clean_text is True
+    assert capabilities.can_regex_text is True
+    assert capabilities.can_fill_numeric is False
+    assert capabilities.can_filter_numeric is False
+
+
+@pytest.mark.parametrize("outlier_position", [100, 500, 1000])
+def test_text_cleaning_rejects_nested_values_beyond_inference_samples(outlier_position: int) -> None:
+    series = pd.Series(["text"] * outlier_position + [{"unsupported": True}], dtype=object)
+
+    semantics = infer_series_semantics(series)
+    capabilities = infer_series_capabilities(semantics, str(series.dtype))
+
+    assert semantics.can_clean_text_values is False
+    assert capabilities.can_clean_text is False
+    assert capabilities.can_regex_text is False

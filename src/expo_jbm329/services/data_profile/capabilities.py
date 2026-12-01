@@ -77,8 +77,8 @@ def infer_series_capabilities(sem: SeriesSemantics, storage_dtype: str) -> Serie
         # -----------------------------
         # Text operations
         # -----------------------------
-        can_clean_text=sem.semantic_dtype in ("string", "category"),
-        can_regex_text=sem.semantic_dtype in ("string", "category"),
+        can_clean_text=sem.can_clean_text_values,
+        can_regex_text=sem.can_clean_text_values,
         # -----------------------------
         # Numeric operations
         # -----------------------------

@@ -14,6 +14,7 @@ from __future__ import annotations
 import datetime as _dt
 import warnings
 from dataclasses import dataclass
+from numbers import Real
 from typing import Literal
 
 import pandas as pd
@@ -47,6 +48,7 @@ class SeriesSemantics:
 
     # Text semantics
     cardinality_ratio: float | None = None
+    can_clean_text_values: bool = False
 
     # Sample size (non-null)
     sample_size: int | None = None
@@ -68,6 +70,7 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
     - be safe for large Series
     """
     semantic_dtype = classify_series_dtype(s)
+    can_clean_text_values = _can_clean_text_values(s, semantic_dtype)
     can_be_int = False
     can_be_float = False
     can_be_datetime = False
@@ -79,7 +82,10 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
 
     if non_null.empty:
         # No semantic inference possible without non-null values
-        return SeriesSemantics(semantic_dtype=semantic_dtype)
+        return SeriesSemantics(
+            semantic_dtype=semantic_dtype,
+            can_clean_text_values=can_clean_text_values,
+        )
 
     # --------------------------------------------------------------
     # Shared parsing
@@ -201,7 +207,7 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
     # ------------------------------------------------------------------
     cardinality_ratio: float | None = None
 
-    if semantic_dtype in ("string", "category"):
+    if semantic_dtype in ("string", "category") and can_clean_text_values:
         cardinality_ratio = non_null.nunique() / sample_size
 
     return SeriesSemantics(
@@ -214,6 +220,7 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
         is_date_only=is_date_only,
         # Text
         cardinality_ratio=cardinality_ratio,
+        can_clean_text_values=can_clean_text_values,
         sample_size=sample_size,
         # Convertibility
         can_be_int=can_be_int,
@@ -221,3 +228,18 @@ def infer_series_semantics(s: pd.Series) -> SeriesSemantics:
         can_be_datetime=can_be_datetime,
         can_be_bool=can_be_bool,
     )
+
+
+def _can_clean_text_values(series: pd.Series, semantic_dtype: str) -> bool:
+    """Check all values before enabling operations that cast a column to text."""
+    if semantic_dtype == "category" or isinstance(series.dtype, pd.StringDtype):
+        return True
+
+    has_text = False
+    for value in series.dropna():
+        if isinstance(value, str):
+            has_text = True
+        elif not isinstance(value, Real):
+            return False
+
+    return has_text

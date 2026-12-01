@@ -26,6 +26,12 @@ For example, trimming `"  North  "` gives `"North"`. Normalizing
 `"North   Region"` gives `"North Region"`. These are text-cleaning operations;
 they are not numeric or date conversions.
 
+These actions are also available for supported columns containing both numbers
+and text. Cleaning converts the entire selected column to text; it does not
+clean only the cells that were text already. For example, **Keep digits only**
+turns `-1.5` into `15` because it removes both the minus sign and decimal point.
+Review the result before converting the column to a numeric type.
+
 ## Replace a value from a cell {#replace-value}
 
 To replace a value using a cell as the starting point:

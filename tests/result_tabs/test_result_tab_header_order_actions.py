@@ -81,6 +81,35 @@ def test_order_menu_uses_captured_availability() -> None:
     assert all(action.isEnabled() for action in order.actions())
 
 
+@pytest.mark.parametrize("only_one_selected", [True, False])
+def test_clean_menu_availability_for_mixed_numeric_text_values(only_one_selected: bool) -> None:
+    view = QTableView()
+    frame = pd.DataFrame({"percentage": [0.25, "-", 1, None]})
+    context = build_header_context(
+        view=view,
+        df=frame,
+        column=0,
+        column_name="percentage",
+        only_one_selected=only_one_selected,
+    )
+
+    menu, action_map = ResultTabColumnHeaderContextMenu(view).build(context)
+
+    clean_menu = next(
+        action.menu()
+        for action in menu.actions()
+        if action.menu() is not None
+        and any(action_map.get(child, "").startswith("clean.") for child in action.menu().actions())
+    )
+    clean_actions = [action for action, action_id in action_map.items() if action_id.startswith("clean.")]
+
+    assert context.semantics.semantic_dtype == "other"
+    assert context.capabilities.can_clean_text is True
+    assert clean_menu is not None
+    assert clean_menu.isEnabled() is only_one_selected
+    assert all(action.isEnabled() is only_one_selected for action in clean_actions)
+
+
 @pytest.fixture
 def order_env(qt_app):
     parent = QWidget()
