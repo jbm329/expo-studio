@@ -30,6 +30,7 @@ from PyQt6.QtGui import QColor
 from expo_jbm329.utils.format_utils import (
     fmt_category,
 )
+from expo_jbm329.utils.mixed_value_sort import mixed_numeric_text_order
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -315,13 +316,22 @@ class DataFrameModel(QAbstractTableModel):
             self.layoutChanged.emit()
             return
 
-        # Tell Qt we are about to reorder rows
-        self.layoutAboutToBeChanged.emit()
-
         # -----------------------------------------
         # Data columns
         # -----------------------------------------
         arr = s.to_numpy(copy=False)
+
+        mixed_positions = (
+            mixed_numeric_text_order(s, ascending=order == Qt.SortOrder.AscendingOrder) if arr.dtype == object else None
+        )
+        if mixed_positions is not None:
+            self.layoutAboutToBeChanged.emit()
+            self._row_ix = np.asarray(mixed_positions, dtype=np.int64)
+            self.layoutChanged.emit()
+            return
+
+        # Tell Qt we are about to reorder rows
+        self.layoutAboutToBeChanged.emit()
 
         try:
             # Datetime

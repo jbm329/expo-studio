@@ -73,6 +73,27 @@ def test_xlsx_missing_only_nullable_cell_types(
     assert progress[0] == 0 and progress[-1] == 100
 
 
+def test_xlsx_percentage_mixed_column_preserves_stored_values(tmp_path: Path, loader: FileLoader) -> None:
+    path = tmp_path / "percentages.xlsx"
+    workbook = Workbook()
+    worksheet = workbook.active
+    assert worksheet is not None
+    worksheet.append(["record", "percentage", "note"])
+    worksheet.append(["first", 0.25, "keep"])
+    worksheet["B2"].number_format = "0%"
+    worksheet.append(["marker", "-", "keep"])
+    worksheet.append(["blank", None, "keep"])
+    workbook.save(path)
+    workbook.close()
+
+    frame = loader.load_df_auto(str(path))
+
+    assert frame.shape == (3, 3)
+    assert frame["record"].tolist() == ["first", "marker", "blank"]
+    assert frame["percentage"].tolist() == [0.25, "-", None]
+    assert frame["note"].tolist() == ["keep", "keep", "keep"]
+
+
 @pytest.mark.parametrize("index_col", [0, "id"])
 def test_xlsx_nullable_index_and_duplicate_headers(tmp_path: Path, loader: FileLoader, index_col: int | str) -> None:
     path = tmp_path / "index.xlsx"

@@ -38,6 +38,81 @@ def test_sort_dataframe_invalid_column():
 
 
 @pytest.mark.parametrize(
+    ("ascending", "expected_records"),
+    [
+        (
+            True,
+            [
+                "negative",
+                "fraction",
+                "fraction_tie",
+                "integer",
+                "infinity",
+                "dash",
+                "numeric_text",
+                "missing_none",
+                "missing_pd_na",
+                "missing_nan",
+            ],
+        ),
+        (
+            False,
+            [
+                "numeric_text",
+                "dash",
+                "infinity",
+                "integer",
+                "fraction",
+                "fraction_tie",
+                "negative",
+                "missing_none",
+                "missing_pd_na",
+                "missing_nan",
+            ],
+        ),
+    ],
+)
+def test_sort_dataframe_mixed_numeric_and_text_preserves_rows(ascending: bool, expected_records: list[str]) -> None:
+    frame = pd.DataFrame(
+        {
+            "value": [0.25, "-", 1, None, -0.5, 0.25, "100", float("inf"), pd.NA, float("nan")],
+            "record": [
+                "fraction",
+                "dash",
+                "integer",
+                "missing_none",
+                "negative",
+                "fraction_tie",
+                "numeric_text",
+                "infinity",
+                "missing_pd_na",
+                "missing_nan",
+            ],
+            "unrelated": pd.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], dtype="Int64"),
+        },
+        index=[4, 4, 2, -1, 7, 7, 3, 0, 9, 9],
+    )
+    frame.attrs = {"source": "Excel"}
+    original = frame.copy(deep=True)
+
+    result = sort_dataframe(frame, "value", ascending=ascending)
+
+    assert result["record"].tolist() == expected_records
+    expected_positions = [original["record"].tolist().index(record) for record in expected_records]
+    pd.testing.assert_frame_equal(result, original.iloc[expected_positions])
+    pd.testing.assert_frame_equal(frame, original)
+
+
+def test_sort_dataframe_mixed_numeric_and_text_preserves_exact_large_integers() -> None:
+    frame = pd.DataFrame({"value": [float(2**53), 2**53 + 1, "marker"], "record": ["float", "integer", "text"]})
+
+    result = sort_dataframe(frame, "value")
+
+    assert result["record"].tolist() == ["float", "integer", "text"]
+    assert result["value"].iloc[1] == 2**53 + 1
+
+
+@pytest.mark.parametrize(
     ("dtype", "values", "expected_ascending"),
     [
         ("Int64", [2**63 - 1, 2**63 - 2, pd.NA, -(2**63)], [3, 1, 0]),

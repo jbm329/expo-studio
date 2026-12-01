@@ -22,6 +22,8 @@ from typing import Any, Literal, cast
 
 import pandas as pd
 
+from expo_jbm329.utils.mixed_value_sort import mixed_numeric_text_order
+
 from ._internal import drop_column
 
 logger = logging.getLogger("applogger.service")
@@ -59,6 +61,11 @@ def sort_dataframe(
     if column not in df.columns:
         msg = f"Column '{column}' not found."
         raise KeyError(msg)
+
+    if df.columns.tolist().count(column) == 1:
+        positions = mixed_numeric_text_order(df[column], ascending=ascending)
+        if positions is not None:
+            return df.iloc[positions].copy()
 
     return df.sort_values(by=column, ascending=ascending).copy()
 
