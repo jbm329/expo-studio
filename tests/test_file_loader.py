@@ -23,6 +23,7 @@ from pyqvd.qvd import (
 
 from expo_jbm329.services.data_operations.columns import sort_dataframe
 from expo_jbm329.services.data_operations.convert import to_float_strict
+from expo_jbm329.services.data_operations.fill import count_excel_error_values, replace_values_with_missing
 from expo_jbm329.services.data_operations.text import clean_text
 from expo_jbm329.services.data_profile.semantics import infer_series_semantics
 from expo_jbm329.services.file_loader import FileLoader, OperationCancelledError
@@ -121,6 +122,37 @@ def test_xlsx_percentage_mixed_column_preserves_stored_values(tmp_path: Path, lo
     assert numerically_sorted["note"].tolist() == ["keep", "keep", "keep"]
     assert len(numerically_sorted) == len(frame)
     pd.testing.assert_frame_equal(frame, original)
+
+
+def test_xlsx_error_cells_load_as_text_until_explicitly_marked_missing(tmp_path: Path, loader: FileLoader) -> None:
+    path = tmp_path / "errors.xlsx"
+    workbook = Workbook()
+    worksheet = workbook.active
+    assert worksheet is not None
+    worksheet.append(["record", "share"])
+    worksheet.append(["value", 0.25])
+    worksheet.append(["error", None])
+    worksheet["B3"].value = "#N/A"
+    worksheet["B3"].data_type = "e"
+    worksheet.append(["blank", None])
+    worksheet.append(["division", None])
+    worksheet["B5"].value = "#DIV/0!"
+    worksheet["B5"].data_type = "e"
+    workbook.save(path)
+    workbook.close()
+
+    frame = loader.load_df_auto(str(path))
+
+    assert frame["share"].tolist() == [0.25, "#N/A", None, "#DIV/0!"]
+    assert count_excel_error_values(frame["share"]) == {"#N/A": 1, "#DIV/0!": 1}
+
+    cleaned = replace_values_with_missing(frame, "share", ["#N/A", "#DIV/0!"])
+    converted = to_float_strict(cleaned, "share")
+
+    assert len(converted) == len(frame)
+    assert converted["record"].tolist() == frame["record"].tolist()
+    assert converted["share"].iloc[0] == 0.25
+    assert converted["share"].iloc[1:].isna().all()
 
 
 @pytest.mark.parametrize("index_col", [0, "id"])
