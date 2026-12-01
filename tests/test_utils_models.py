@@ -173,3 +173,67 @@ def test_nonnullable_sort_behavior_is_unchanged(
     model.sort(0, Qt.SortOrder.DescendingOrder)
     assert [model.data(model.index(row, 1)) for row in range(3)] == descending_records
     pd.testing.assert_frame_equal(model.data_frame(), original)
+
+
+@pytest.mark.parametrize(
+    ("order", "expected_records"),
+    [
+        (
+            Qt.SortOrder.AscendingOrder,
+            [
+                "negative",
+                "fraction",
+                "fraction_tie",
+                "integer",
+                "dash",
+                "numeric_text",
+                "missing_none",
+                "missing_pd_na",
+                "missing_nan",
+            ],
+        ),
+        (
+            Qt.SortOrder.DescendingOrder,
+            [
+                "numeric_text",
+                "dash",
+                "integer",
+                "fraction",
+                "fraction_tie",
+                "negative",
+                "missing_none",
+                "missing_pd_na",
+                "missing_nan",
+            ],
+        ),
+    ],
+)
+def test_dataframe_model_sorts_mixed_numeric_and_text_stably(order: Qt.SortOrder, expected_records: list[str]) -> None:
+    frame = pd.DataFrame(
+        {
+            "value": [0.25, "-", 1, None, -0.5, 0.25, "100", pd.NA, float("nan")],
+            "record": [
+                "fraction",
+                "dash",
+                "integer",
+                "missing_none",
+                "negative",
+                "fraction_tie",
+                "numeric_text",
+                "missing_pd_na",
+                "missing_nan",
+            ],
+        },
+        index=[4, 4, 2, -1, 7, 7, 3, 9, 9],
+    )
+    original = frame.copy(deep=True)
+    model = DataFrameModel(frame)
+    notifications: list[str] = []
+    model.layoutAboutToBeChanged.connect(lambda: notifications.append("before"))
+    model.layoutChanged.connect(lambda: notifications.append("after"))
+
+    model.sort(0, order)
+
+    assert [model.data(model.index(row, 1)) for row in range(len(frame))] == expected_records
+    assert notifications == ["before", "after"]
+    pd.testing.assert_frame_equal(model.data_frame(), original)

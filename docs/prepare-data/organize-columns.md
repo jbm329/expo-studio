@@ -24,6 +24,11 @@ Use this example dataset:
 Sorting changes the order of the rows, not the order of the columns. Each
 record's values stay together as its row moves.
 
+For a column containing both numbers and text, numbers are sorted numerically
+and text values alphabetically. Numbers come first in ascending order and text
+comes first in descending order. Missing values stay last in either direction;
+sorting does not convert or remove any values.
+
 For pandas nullable integer columns (such as `Int64`) and nullable `boolean`
 columns, missing values appear last in both ascending and descending order.
 Integer ordering preserves exact stored values, including large integers.

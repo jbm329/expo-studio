@@ -10,7 +10,11 @@ from PyQt6.QtWidgets import QMenu, QStyleOptionViewItem, QTableView, QTabWidget,
 
 from expo_jbm329.gui.menus.result_tab_column_header_context_menu import ResultTabColumnHeaderContextMenu
 from expo_jbm329.gui.menus.result_tab_header_context import build_header_context
+from expo_jbm329.services.data_operations.columns import sort_dataframe
+from expo_jbm329.services.data_operations.convert import to_float_strict
+from expo_jbm329.services.data_operations.text import clean_text
 from expo_jbm329.services.data_profile.profile_cache import ColumnProfileCache
+from expo_jbm329.services.data_profile.semantics import infer_series_semantics
 from expo_jbm329.workbench.controllers.result_tabs.result_tab_column_presentation_delegate import (
     ResultTabColumnPresentationDelegate,
 )
@@ -81,6 +85,70 @@ def test_order_menu_uses_captured_availability() -> None:
     assert all(action.isEnabled() for action in order.actions())
 
 
+@pytest.mark.parametrize("only_one_selected", [True, False])
+def test_clean_menu_availability_for_mixed_numeric_text_values(only_one_selected: bool) -> None:
+    view = QTableView()
+    frame = pd.DataFrame({"percentage": [0.25, "-", 1, None]})
+    context = build_header_context(
+        view=view,
+        df=frame,
+        column=0,
+        column_name="percentage",
+        only_one_selected=only_one_selected,
+    )
+
+    menu, action_map = ResultTabColumnHeaderContextMenu(view).build(context)
+
+    clean_menu = next(
+        action.menu()
+        for action in menu.actions()
+        if action.menu() is not None
+        and any(action_map.get(child, "").startswith("clean.") for child in action.menu().actions())
+    )
+    clean_actions = [action for action, action_id in action_map.items() if action_id.startswith("clean.")]
+
+    assert context.semantics.semantic_dtype == "other"
+    assert context.capabilities.can_clean_text is True
+    assert context.capabilities.can_convert_to_float is False
+    assert context.capabilities.can_convert_to_datetime is False
+    assert clean_menu is not None
+    assert clean_menu.isEnabled() is only_one_selected
+    assert all(action.isEnabled() is only_one_selected for action in clean_actions)
+
+
+def test_float_conversion_menu_enables_after_cleaning_invalid_marker() -> None:
+    view = QTableView()
+    frame = pd.DataFrame({"percentage": [0.25, "-", 1, None]})
+    context = build_header_context(
+        view=view,
+        df=frame,
+        column=0,
+        column_name="percentage",
+        only_one_selected=True,
+    )
+    menu, action_map = ResultTabColumnHeaderContextMenu(view).build(context)
+    float_action = next(action for action, action_id in action_map.items() if action_id == "dtype.to_float")
+    assert not float_action.isEnabled()
+
+    cleaned = clean_text(frame, "percentage", remove="-")
+    cleaned_context = build_header_context(
+        view=view,
+        df=cleaned,
+        column=0,
+        column_name="percentage",
+        only_one_selected=True,
+    )
+    cleaned_menu, cleaned_action_map = ResultTabColumnHeaderContextMenu(view).build(cleaned_context)
+    cleaned_float_action = next(
+        action for action, action_id in cleaned_action_map.items() if action_id == "dtype.to_float"
+    )
+
+    assert cleaned_menu is not None
+    assert cleaned_context.capabilities.can_convert_to_float
+    assert not cleaned_context.capabilities.can_convert_to_datetime
+    assert cleaned_float_action.isEnabled()
+
+
 @pytest.fixture
 def order_env(qt_app):
     parent = QWidget()
@@ -114,6 +182,62 @@ def choose_order(monkeypatch, manager, view, column: int, label: str) -> None:
     monkeypatch.setattr(QMenu, "exec", execute)
     header = view.horizontalHeader()
     manager._on_header_context_menu(view, QPoint(header.sectionViewportPosition(column) + 2, 2))
+
+
+def test_mixed_numeric_cleanup_conversion_pipeline_applies_and_undoes(order_env) -> None:
+    manager, _, _, dialogs, _, _ = order_env
+    source = pd.DataFrame(
+        {
+            "percentage": [0.25, "-", 1, None],
+            "record": ["fraction", "marker", "integer", "blank"],
+            "note": ["keep"] * 4,
+        },
+        index=[8, 8, 2, -1],
+    )
+    original = source.copy(deep=True)
+    manager.display_dataframe(source, title="Mixed percentage")
+    view = manager.active_view()
+    assert view is not None
+    tab_id = manager.active_tab_id()
+    assert tab_id is not None
+
+    def apply_result(result: pd.DataFrame) -> None:
+        assert manager._apply_new_dataframe_to_view(view, result)
+        pd.testing.assert_frame_equal(manager.current_df(), result)
+        assert len(manager.current_df()) == len(original)
+
+    ascending = sort_dataframe(manager.current_df(), "percentage", ascending=True)
+    apply_result(ascending)
+    assert ascending["record"].tolist() == ["fraction", "integer", "marker", "blank"]
+
+    descending = sort_dataframe(manager.current_df(), "percentage", ascending=False)
+    apply_result(descending)
+    assert descending["record"].tolist() == ["marker", "integer", "fraction", "blank"]
+
+    cleaned = clean_text(manager.current_df(), "percentage", remove="-")
+    assert infer_series_semantics(cleaned["percentage"]).can_be_float
+    apply_result(cleaned)
+
+    converted = to_float_strict(manager.current_df(), "percentage")
+    apply_result(converted)
+    assert converted["percentage"].dtype == "float64"
+    assert converted["percentage"].isna().sum() == 2
+    assert converted["note"].tolist() == ["keep"] * 4
+
+    numerically_sorted = sort_dataframe(manager.current_df(), "percentage", ascending=True)
+    apply_result(numerically_sorted)
+    assert numerically_sorted["record"].tolist() == ["fraction", "integer", "marker", "blank"]
+    assert manager._undo.stack_size(tab_id) == 5
+
+    manager.undo()
+    pd.testing.assert_frame_equal(manager.current_df(), converted)
+    for _ in range(4):
+        manager.undo()
+
+    pd.testing.assert_frame_equal(manager.current_df(), original)
+    assert not manager._undo.has_undo(tab_id)
+    pd.testing.assert_frame_equal(source, original)
+    dialogs.critical.assert_not_called()
 
 
 @pytest.mark.parametrize(

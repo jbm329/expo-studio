@@ -249,7 +249,7 @@ class ResultTabHeaderDtypeActions:
             safe_col,
         )
 
-        from expo_jbm329.services.data_operations.convert import to_integer
+        from expo_jbm329.services.data_operations.convert import to_integer_strict
 
         def _work(
             *,
@@ -260,11 +260,7 @@ class ResultTabHeaderDtypeActions:
             if cancel_cb and cancel_cb():
                 return None
 
-            return to_integer(
-                safe_df,
-                safe_col,
-                errors=self._conversion_error_handling,
-            )
+            return to_integer_strict(safe_df, safe_col)
 
         corr_id = uuid.uuid4().hex
 
@@ -321,7 +317,7 @@ class ResultTabHeaderDtypeActions:
             safe_col,
         )
 
-        from expo_jbm329.services.data_operations.convert import to_float
+        from expo_jbm329.services.data_operations.convert import to_float_strict
 
         def _work(
             *,
@@ -332,11 +328,7 @@ class ResultTabHeaderDtypeActions:
             if cancel_cb and cancel_cb():
                 return None
 
-            return to_float(
-                safe_df,
-                safe_col,
-                errors=self._conversion_error_handling,
-            )
+            return to_float_strict(safe_df, safe_col)
 
         corr_id = uuid.uuid4().hex
 

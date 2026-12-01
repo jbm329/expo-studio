@@ -26,6 +26,37 @@ For example, trimming `"  North  "` gives `"North"`. Normalizing
 `"North   Region"` gives `"North Region"`. These are text-cleaning operations;
 they are not numeric or date conversions.
 
+These actions are also available for supported columns containing both numbers
+and text. Cleaning converts the entire selected column to text; it does not
+clean only the cells that were text already. For example, **Keep digits only**
+turns `-1.5` into `15` because it removes both the minus sign and decimal point.
+Review the result before converting the column to a numeric type.
+
+## Replace Excel errors with missing values {#excel-errors}
+
+Excel error cells such as `#N/A`, `#DIV/0!` or `#VALUE!` load as their error
+text, so they remain visible in the table. Empty Excel cells load as missing
+values and are shown blank. Expo Studio does not discard error values
+automatically.
+
+To turn error values into missing values:
+
+1. Right-click the column header and open **Cleanse data…**.
+2. Select **Replace Excel errors with missing…**.
+3. Choose **All error values** or a single error value. Each choice shows the
+   number of cells it affects.
+
+Only cells whose entire value exactly matches the chosen error text are
+changed; for example, `#n/a` or `#N/A text` are kept. Other values, the
+column's data type and all rows stay unchanged. If the column contains no
+error values, a message says so and nothing changes. Because a loaded error
+value is text, a cell that literally contains the text `#N/A` is treated the
+same way.
+
+For example, a column containing `0.25`, `#N/A` and `1` becomes `0.25`, a
+missing value and `1`, and can then be converted with
+**Convert to float (Float64)**.
+
 ## Replace a value from a cell {#replace-value}
 
 To replace a value using a cell as the starting point:
@@ -75,14 +106,20 @@ conversion:
 | **Convert to category…** | Store repeated labels as categories; see [Work with categories](#categories) for conversion options and maintenance. |
 | **Convert to text (string)** | Treats values as text. |
 | **Convert to integer (Int64)** or **Convert to float (Float64)** | Converts numeric-looking values to a numeric type. |
-| **Convert to datetime…** or **Convert to date…** | Choose an input format or auto-detection. Date drops the time; datetime keeps it. |
+| **Convert to datetime…** or **Convert to date…** | Choose an input format or auto-detection. Date drops the time; datetime keeps it. Numeric values are not treated as dates. |
 | **Convert to boolean…** | Specify which text values mean True and which mean False. Matching ignores letter case; trim surrounding whitespace first if needed. |
 
-With the default conversion behavior, values that cannot be parsed as a number,
-date or boolean become missing. For example, converting text values `12`,
-`unknown` and `8` to integers results in `12`, missing and `8`. Inspect the
-converted column before using it in calculations or analysis. The menu only
-enables conversions supported for the selected column.
+Integer and float conversions reject nonblank values that cannot be represented
+safely. Clean those values first, then convert; a failed conversion leaves the
+dataset unchanged. Empty and whitespace-only text becomes missing, while
+existing missing cells remain missing. For example, remove `"-"` from a mixed
+column containing `0.25`, `"-"` and `1` before converting it to float. The
+result keeps all three rows as `0.25`, missing and `1.0`. A stored Excel value
+of `0.25` remains `0.25` even when the workbook displays it with percentage
+formatting. Numeric values, including proportions, are not inferred as dates;
+date-like text and Excel cells already loaded as dates remain eligible. Date and
+boolean conversions retain their existing handling of unparseable values. The
+menu only enables conversions supported for the selected column.
 
 ## Work with categories {#categories}
 

@@ -92,6 +92,15 @@ class ResultTabHeaderCleanActions:
     TR_INSERT_TEXT = QT_TR_NOOP("Insert text")
     TR_INSERTED_TEXT = QT_TR_NOOP("Inserted '{insert_text}' at position {position} in column: {column_name}")
 
+    TR_EXCEL_ERRORS_OPERATION = QT_TR_NOOP("replace Excel errors with missing")
+    TR_EXCEL_ERRORS_TITLE = QT_TR_NOOP("Replace Excel errors with missing")
+    TR_EXCEL_ERRORS_NONE = QT_TR_NOOP("Column '{column_name}' contains no Excel error values.")
+    TR_EXCEL_ERRORS_LABEL = QT_TR_NOOP("Error values to replace with missing values (number of cells):")
+    TR_EXCEL_ERRORS_ALL = QT_TR_NOOP("All error values: {count}")
+    TR_EXCEL_ERRORS_ONE = QT_TR_NOOP("{error_value}: {count}")
+    TR_REPLACING_EXCEL_ERRORS = QT_TR_NOOP("Replacing Excel errors with missing values in column: {column_name}")
+    TR_REPLACED_EXCEL_ERRORS = QT_TR_NOOP("Replaced Excel error values with missing in column: {column_name} ({count})")
+
     # ------------------------------------------------------------------
     # i18n helpers
     # ------------------------------------------------------------------
@@ -999,5 +1008,112 @@ class ResultTabHeaderCleanActions:
             busy_message=self._tr_fmt(self.TR_INSERTING_TEXT, column_name=safe_col),
             scope=f"insert_text:{safe_col}",
             operation_name=self._tr(self.TR_INSERT_TEXT_OPERATION),
+            corr_id=corr_id,
+        )
+
+    # ==================================================================
+    # Excel error values
+    # ==================================================================
+
+    def clean_excel_errors(self, view: QTableView, column: int) -> None:
+        """Replace selected Excel error values (for example ``#N/A``) with missing values.
+
+        Excel error cells load as their error text. This action lets the user
+        explicitly choose which error values become genuine missing values.
+
+        Args:
+            view: The result table view.
+            column: The index of the column to clean.
+        """
+        ok, df, col, series = self._resolve_df_col_series(view, column)
+        if not ok or df is None or col is None or series is None:
+            return
+
+        safe_df = df
+        safe_col = col
+
+        from expo_jbm329.services.data_operations.fill import (
+            count_excel_error_values,
+            replace_values_with_missing,
+        )
+
+        counts = count_excel_error_values(series)
+        self._logger.debug(
+            "ResultTabHeaderCleanActions: Excel error replacement requested for column '%s' (found=%s).",
+            safe_col,
+            counts,
+        )
+        if not counts:
+            self._dialogs.info(
+                self._parent,
+                self._tr(self.TR_EXCEL_ERRORS_TITLE),
+                self._tr_fmt(self.TR_EXCEL_ERRORS_NONE, column_name=safe_col),
+            )
+            return
+
+        options: list[tuple[str, list[str]]] = []
+        if len(counts) > 1:
+            options.append((
+                self._tr_fmt(self.TR_EXCEL_ERRORS_ALL, count=sum(counts.values())),
+                list(counts),
+            ))
+        options.extend(
+            (self._tr_fmt(self.TR_EXCEL_ERRORS_ONE, error_value=value, count=count), [value])
+            for value, count in counts.items()
+        )
+
+        choice, ok = self._dialogs.prompt_choice(
+            self._parent,
+            title=self._tr(self.TR_EXCEL_ERRORS_TITLE),
+            label=self._tr(self.TR_EXCEL_ERRORS_LABEL),
+            choices=[label for label, _ in options],
+        )
+        if not ok:
+            return
+        selected = next((values for label, values in options if label == choice), None)
+        if selected is None:
+            return
+
+        replaced_count = sum(counts[value] for value in selected)
+
+        def _work(
+            *,
+            progress_cb: Callable[[int], None] | None = None,  # noqa: ARG001
+            cancel_cb: Callable[[], bool] | None = None,
+            **_: object,
+        ) -> pd.DataFrame | None:
+            if cancel_cb and cancel_cb():
+                return None
+
+            return replace_values_with_missing(safe_df, safe_col, selected)
+
+        corr_id = uuid.uuid4().hex
+
+        def _apply_result(new_df: pd.DataFrame | None) -> None:
+            if new_df is None:
+                return
+
+            self._apply_new_dataframe(
+                view,
+                new_df,
+                self._tr_fmt(self.TR_REPLACED_EXCEL_ERRORS, count=replaced_count, column_name=safe_col),
+            )
+
+            self._logger.info(
+                "ResultTabHeaderCleanActions: replaced %d Excel error values %s with missing in column '%s' (corr=%s).",
+                replaced_count,
+                selected,
+                safe_col,
+                corr_id,
+            )
+
+        self._async_ops.run_dataframe_operation(
+            view=view,
+            runner="pool",
+            work=_work,
+            apply_result=_apply_result,
+            busy_message=self._tr_fmt(self.TR_REPLACING_EXCEL_ERRORS, column_name=safe_col),
+            scope=f"excel_errors:{safe_col}",
+            operation_name=self._tr(self.TR_EXCEL_ERRORS_OPERATION),
             corr_id=corr_id,
         )

@@ -2906,7 +2906,7 @@ Vänligen se loggfil för mer information.</translation>
         <translation>Testa anslutning</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="731" />
+        <location filename="../../app/settings/connection_editor.py" line="724" />
         <location filename="../../app/settings/connection_editor.py" line="276" />
         <source>Delete</source>
         <translation>Radera</translation>
@@ -2961,69 +2961,69 @@ Vänligen se loggfil för mer information.</translation>
         <translation>SQLite filer (*.db *.sqlite *.sqlite3);;Alla filer (*.*)</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="818" />
+        <location filename="../../app/settings/connection_editor.py" line="805" />
         <location filename="../../app/settings/connection_editor.py" line="675" />
         <source>Connection error</source>
         <translation>Anslutningen misslyckades</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="688" />
+        <location filename="../../app/settings/connection_editor.py" line="681" />
         <source>New connection</source>
         <translation>Ny anslutning</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="689" />
+        <location filename="../../app/settings/connection_editor.py" line="682" />
         <source>Name:</source>
         <translation>Namn:</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="779" />
-        <location filename="../../app/settings/connection_editor.py" line="698" />
+        <location filename="../../app/settings/connection_editor.py" line="768" />
+        <location filename="../../app/settings/connection_editor.py" line="691" />
         <source>Failure</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="698" />
+        <location filename="../../app/settings/connection_editor.py" line="691" />
         <source>There is already a connection with that name.</source>
         <translation>Det finns redan en anslutning med det namnet.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="732" />
+        <location filename="../../app/settings/connection_editor.py" line="725" />
         <source>Do you want to delete the connection '{name}'?</source>
         <translation>Vill du radera anslutningen '{name}'?</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="768" />
+        <location filename="../../app/settings/connection_editor.py" line="757" />
         <source>Saved</source>
         <translation>Sparat</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="768" />
+        <location filename="../../app/settings/connection_editor.py" line="757" />
         <source>Changes saved successfully.</source>
         <translation>Ändringarna sparades.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="779" />
+        <location filename="../../app/settings/connection_editor.py" line="768" />
         <source>No connection selected.</source>
         <translation>Ingen ansluting är vald.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="807" />
+        <location filename="../../app/settings/connection_editor.py" line="794" />
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="807" />
+        <location filename="../../app/settings/connection_editor.py" line="794" />
         <source>Connection succeeded!</source>
         <translation>Anslutningen lyckades!</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="810" />
+        <location filename="../../app/settings/connection_editor.py" line="797" />
         <source>Unknown error.</source>
         <translation>Okänt fel.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="819" />
+        <location filename="../../app/settings/connection_editor.py" line="806" />
         <source>Could not connect.
 
 {error}</source>
@@ -4018,12 +4018,12 @@ Vänligen se loggfil för mer information.</translation>
         <translation>f(x):</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="177" />
+        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="178" />
         <source>Unable to open link</source>
         <translation>Det gick inte att öppna länken</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="178" />
+        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="179" />
         <source>The user manual could not be opened.
 
 {url}</source>
@@ -4032,7 +4032,7 @@ Vänligen se loggfil för mer information.</translation>
 {url}</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="207" />
+        <location filename="../../gui/dialogs/workflows/derived_column/derived_column_dialog.py" line="208" />
         <source>Enter column name and formula.</source>
         <translation>Ange namn och formel.</translation>
     </message>
@@ -4393,46 +4393,46 @@ Fortsätt?</translation>
 </context><context>
     <name>ExpoStudio</name>
     <message>
-        <location filename="../../app/expo_studio.py" line="529" />
+        <location filename="../../app/expo_studio.py" line="530" />
         <location filename="../../app/expo_studio.py" line="117" />
         <source>Expo studio</source>
         <translation>Expo studio</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="532" />
+        <location filename="../../app/expo_studio.py" line="533" />
         <location filename="../../app/expo_studio.py" line="174" />
         <source>Database connections</source>
         <translation>Databasanslutningar</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="533" />
+        <location filename="../../app/expo_studio.py" line="534" />
         <location filename="../../app/expo_studio.py" line="197" />
         <source>Files</source>
         <translation>Filer</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="534" />
+        <location filename="../../app/expo_studio.py" line="535" />
         <location filename="../../app/expo_studio.py" line="217" />
         <source>REST connections</source>
         <translation>REST anslutningar</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="449" />
+        <location filename="../../app/expo_studio.py" line="450" />
         <source>Logg settings reloaded.</source>
         <translation>Logginställningar omladdade.</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="462" />
+        <location filename="../../app/expo_studio.py" line="463" />
         <source>Settings reloaded.</source>
         <translation>Inställningar omladdade.</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="505" />
+        <location filename="../../app/expo_studio.py" line="506" />
         <source>Unable to open link</source>
         <translation>Det gick inte att öppna länken</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="506" />
+        <location filename="../../app/expo_studio.py" line="507" />
         <source>The user manual could not be opened.
 
 {url}</source>
@@ -4441,22 +4441,22 @@ Fortsätt?</translation>
 {url}</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="574" />
+        <location filename="../../app/expo_studio.py" line="575" />
         <source>No active jobs to cancel.</source>
         <translation>Inga aktiva jobb att avbryta.</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="590" />
+        <location filename="../../app/expo_studio.py" line="591" />
         <source>Cancelling active jobs…</source>
         <translation>Avbryter aktiva jobb…</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="623" />
+        <location filename="../../app/expo_studio.py" line="624" />
         <source>Confirm exit</source>
         <translation>Bekräfta avslut</translation>
     </message>
     <message>
-        <location filename="../../app/expo_studio.py" line="624" />
+        <location filename="../../app/expo_studio.py" line="625" />
         <source>Do you want to quit the application?</source>
         <translation>Vill du avsluta applikationen?</translation>
     </message>
@@ -5616,97 +5616,97 @@ Sparad till:
 </context><context>
     <name>JoinController</name>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="50" />
+        <location filename="../../workbench/controllers/join_controller.py" line="51" />
         <source>Large dataset detected</source>
         <translation>Stort dataset identifierat</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="51" />
+        <location filename="../../workbench/controllers/join_controller.py" line="52" />
         <source>⚠ This join may produce a very large dataset (~{rows} rows)</source>
         <translation>⚠ Denna join kan komma att generera ett väldigt stort dataset (~{rows} rader)</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="52" />
+        <location filename="../../workbench/controllers/join_controller.py" line="53" />
         <source>Do you want to continue?</source>
         <translation>Vill du fortsätta?</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="53" />
+        <location filename="../../workbench/controllers/join_controller.py" line="54" />
         <source>Warning</source>
         <translation>Varning</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="54" />
+        <location filename="../../workbench/controllers/join_controller.py" line="55" />
         <source>Joining on float columns may lead to unpredictable results.</source>
         <translation>Join med flyttal kan leda till oväntade resultat.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="55" />
+        <location filename="../../workbench/controllers/join_controller.py" line="56" />
         <source>Unsafe join</source>
         <translation>Osäker join</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="56" />
+        <location filename="../../workbench/controllers/join_controller.py" line="57" />
         <source>Joining on float columns with many-to-many cardinality is unsafe and has been blocked.</source>
         <translation>Join med flyttal och flera-till-flera kardinalitet är osäker och har blockerats.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="59" />
+        <location filename="../../workbench/controllers/join_controller.py" line="60" />
         <source>Join blocked</source>
         <translation>Join blockerad</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="60" />
+        <location filename="../../workbench/controllers/join_controller.py" line="61" />
         <source>Estimated result too large.</source>
         <translation>Estimerat resultat är för stort.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="62" />
+        <location filename="../../workbench/controllers/join_controller.py" line="63" />
         <source>join datasets</source>
         <translation>join dataset</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="63" />
+        <location filename="../../workbench/controllers/join_controller.py" line="64" />
         <source>Joining datasets: {left} + {right}</source>
         <translation>Joinar dataset: {left} + {right}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="64" />
+        <location filename="../../workbench/controllers/join_controller.py" line="65" />
         <source>Join completed: {left} + {right}</source>
         <translation>Join klar: {left} + {right}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="66" />
+        <location filename="../../workbench/controllers/join_controller.py" line="67" />
         <source>preview join</source>
         <translation>förhandsgranska join</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="67" />
+        <location filename="../../workbench/controllers/join_controller.py" line="68" />
         <source>Generating join preview: {left} + {right}</source>
         <translation>Genererar förhandsgranskning av join: {left} + {right}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="69" />
+        <location filename="../../workbench/controllers/join_controller.py" line="70" />
         <source>Joined data</source>
         <translation>Join data</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="70" />
+        <location filename="../../workbench/controllers/join_controller.py" line="71" />
         <source>Join cancelled.</source>
         <translation>Join avbröts.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="72" />
+        <location filename="../../workbench/controllers/join_controller.py" line="73" />
         <source>Join too large, operation aborted</source>
         <translation>Join för stor, operationen avbröts</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="73" />
+        <location filename="../../workbench/controllers/join_controller.py" line="74" />
         <source>Failure</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/join_controller.py" line="74" />
+        <location filename="../../workbench/controllers/join_controller.py" line="75" />
         <source>Could not complete join.
 {error}</source>
         <translation>Kunde inte färdigställa join.
@@ -5983,22 +5983,22 @@ Sparad till:
 </context><context>
     <name>JoinPreviewDialog</name>
     <message>
-        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="60" />
+        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="63" />
         <source>Join preview</source>
         <translation>Join förhandsgranskning</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="114" />
+        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="120" />
         <source>Close</source>
         <translation>Stäng</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="138" />
+        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="144" />
         <source>Unable to open link</source>
         <translation>Det gick inte att öppna länken</translation>
     </message>
     <message>
-        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="139" />
+        <location filename="../../gui/dialogs/workflows/join/join_preview_dialog.py" line="145" />
         <source>The user manual could not be opened.
 
 {url}</source>
@@ -9387,132 +9387,137 @@ Tid: {sec:.2f}s{sample}</translation>
         <translation>Behåll endast bokstäver</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="110" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="108" />
+        <source>Replace Excel errors with missing…</source>
+        <translation>Ersätt Excel-fel med saknade värden…</translation>
+    </message>
+    <message>
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="111" />
         <source>Fill missing values…</source>
         <translation>Fyll saknade värden…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="111" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="112" />
         <source>Mean</source>
         <translation>Medelvärde</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="112" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="113" />
         <source>Median</source>
         <translation>Median</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="113" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="114" />
         <source>Mode</source>
         <translation>Läge (mode)</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="114" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="115" />
         <source>Custom value…</source>
         <translation>Eget värde…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="117" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="118" />
         <source>Datatype…</source>
         <translation>Datatyp…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="118" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="119" />
         <source>Convert to category…</source>
         <translation>Omvandla till kategorier…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="119" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="120" />
         <source>Convert to text (string)</source>
         <translation>Omvandla till text (string)</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="120" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="121" />
         <source>Convert to integer (Int64)</source>
         <translation>Omvandla till heltal (Int64)</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="121" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="122" />
         <source>Convert to float (Float64)</source>
         <translation>Omvandla till decimaltal (Float64)</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="122" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="123" />
         <source>Convert to datetime…</source>
         <translation>Omvandla till datum/tid…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="123" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="124" />
         <source>Convert to date…</source>
         <translation>Omvandla till datum…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="124" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="125" />
         <source>Convert to boolean…</source>
         <translation>Omvandla till bool (sant/falskt)…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="125" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="126" />
         <source>Rename category…</source>
         <translation>Byt namn på kategori…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="126" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="127" />
         <source>Set category order…</source>
         <translation>Ordna kategorier…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="127" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="128" />
         <source>Remove unused categories</source>
         <translation>Ta bort oanvända kategorier…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="130" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="131" />
         <source>Filter rows…</source>
         <translation>Filtrera rader…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="131" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="132" />
         <source>Equals…</source>
         <translation>Är lika med…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="132" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="133" />
         <source>Contains…</source>
         <translation>Innehåller…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="133" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="134" />
         <source>Is empty</source>
         <translation>Är tom</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="134" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="135" />
         <source>Is not empty</source>
         <translation>Är inte tom</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="135" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="136" />
         <source>Compare…</source>
         <translation>Jämförelse…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="136" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="137" />
         <source>Between…</source>
         <translation>Mellan…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="139" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="140" />
         <source>Split column…</source>
         <translation>Dela kolumn…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="140" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="141" />
         <source>Merge columns…</source>
         <translation>Slå ihop kolumner…</translation>
     </message>
     <message>
-        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="141" />
+        <location filename="../../gui/menus/result_tab_column_header_context_menu.py" line="142" />
         <source>Derived column…</source>
         <translation>Beräknad kolumn…</translation>
     </message>
@@ -9863,6 +9868,46 @@ Tid: {sec:.2f}s{sample}</translation>
         <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="93" />
         <source>Inserted '{insert_text}' at position {position} in column: {column_name}</source>
         <translation>Infogade '{insert_text}' på position {position} i kolumn: {column_name}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="95" />
+        <source>replace Excel errors with missing</source>
+        <translation>ersätt Excel-fel med saknade värden</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="96" />
+        <source>Replace Excel errors with missing</source>
+        <translation>Ersätt Excel-fel med saknade värden</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="97" />
+        <source>Column '{column_name}' contains no Excel error values.</source>
+        <translation>Kolumnen '{column_name}' innehåller inga Excel-felvärden.</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="98" />
+        <source>Error values to replace with missing values (number of cells):</source>
+        <translation>Felvärden att ersätta med saknade värden (antal celler):</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="99" />
+        <source>All error values: {count}</source>
+        <translation>Alla felvärden: {count}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="100" />
+        <source>{error_value}: {count}</source>
+        <translation>{error_value}: {count}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="101" />
+        <source>Replacing Excel errors with missing values in column: {column_name}</source>
+        <translation>Ersätter Excel-fel med saknade värden i kolumn: {column_name}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/result_tabs/reslut_tab_header_clean_actions.py" line="102" />
+        <source>Replaced Excel error values with missing in column: {column_name} ({count})</source>
+        <translation>Ersatte Excel-felvärden med saknade värden i kolumn: {column_name} ({count})</translation>
     </message>
 </context><context>
     <name>ResultTabHeaderColumnActions</name>
@@ -10558,160 +10603,160 @@ Tid: {sec:.2f}s{sample}</translation>
 </context><context>
     <name>ResultTabManager</name>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="175" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="177" />
         <source>Failure</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="176" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="178" />
         <source>Could not read column:
 {error}</source>
         <translation>Kunde inte läsa kolumnen:
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="177" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="179" />
         <source>Could not load data: 
 {error}</source>
         <translation>Kunde inte ladda data: 
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="178" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="180" />
         <source>Could not update data: 
 {error}</source>
         <translation>Kunde inte uppdatera data: 
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="179" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="181" />
         <source>Could not perform the operation:
 {error}</source>
         <translation>Kunde inte utföra operationen:
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="181" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="183" />
         <source>Not available</source>
         <translation>Ej tillgängling</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="182" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="184" />
         <source>No data available for this view</source>
         <translation>Ingen data finns tillgänglig för denna vy</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="183" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="185" />
         <source>Invalid column index: {column}</source>
         <translation>Ogiltigt kolumnindex: {column}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="184" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="186" />
         <source>Column not available anymore.</source>
         <translation>Kolumnen är inte tillgänglig längre.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="187" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="189" />
         <source>Undo</source>
         <translation>Ångra</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="188" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="190" />
         <source>Nothing to undo.</source>
         <translation>Det finns inget att ångra.</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="189" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="191" />
         <source>Last action undone</source>
         <translation>Ångrade senaste åtgärden</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="190" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="192" />
         <source>Restoring previous state…</source>
         <translation>Återställer till föregående läge…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="193" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="195" />
         <source>Rename tab</source>
         <translation>Byt namn på flik</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="194" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="196" />
         <source>New name:</source>
         <translation>Nytt namn:</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="195" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="197" />
         <source>Rename…</source>
         <translation>Byt namn…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="196" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="198" />
         <source>Close</source>
         <translation>Stäng</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="197" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="199" />
         <source>Close others</source>
         <translation>Stäng andra</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="198" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="200" />
         <source>Close all to the right</source>
         <translation>Stäng alla till höger</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="199" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="201" />
         <source>Close all</source>
         <translation>Stäng alla</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="200" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="202" />
         <source>Join…</source>
         <translation>Join…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="201" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="203" />
         <source>Concatenate…</source>
         <translation>Konkatenera…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="202" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="204" />
         <source>Reshape…</source>
         <translation>Omforma…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="203" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="205" />
         <source>Remove duplicate rows</source>
         <translation>Ta bort dubblettrader</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="206" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="208" />
         <source>Processing data…</source>
         <translation>Processar data…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="207" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="209" />
         <source>Updating table…</source>
         <translation>Uppdaterar tabell…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="208" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="210" />
         <source>Loading data…</source>
         <translation>Laddar data…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="209" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="211" />
         <source>Preparing dataset…</source>
         <translation>Förbereder dataset…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="210" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="212" />
         <source>pending…</source>
         <translation>pågår…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="211" />
+        <location filename="../../workbench/controllers/result_tabs/result_tab_manager.py" line="213" />
         <source>Formatting cell values…</source>
         <translation>Formaterar värden i celler…</translation>
     </message>
@@ -10899,42 +10944,47 @@ Tid: {sec:.2f}s{sample}</translation>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="64" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="66" />
         <source>Connect</source>
         <translation>Anslut</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="65" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <source>Properties</source>
+        <translation>Egenskaper</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
         <source>Disconnect</source>
         <translation>Koppla ifrån</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="66" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
         <source>Loading schema…</source>
         <translation>Laddar schema…</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
         <source>Tables</source>
         <translation>Tabeller</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="68" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
         <source>Views</source>
         <translation>Vyer</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="69" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
         <source>Finished loading schema</source>
         <translation>Slutförde laddning av schema</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="70" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
         <source>Failure</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="71" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
         <source>Could not load schema. 
 
 {error}</source>
@@ -10943,24 +10993,219 @@ Tid: {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="72" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
         <source>Failed to load schema</source>
         <translation>Misslyckades med att ladda schema</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="73" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
         <source>(Columns …)</source>
         <translation>(Kolumner …)</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/schema_controller.py" line="74" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
         <source>Preloading schema… {done}/{total}</source>
         <translation>Förladdar schema… {done}/{total}</translation>
     </message>
+</context><context>
+    <name>SchemaObjectPropertiesController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="53" />
+        <source>Load object properties</source>
+        <translation>Läs in objektegenskaper</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="54" />
+        <source>Could not load properties.
+
+{error}</source>
+        <translation>Kunde inte läsa in egenskaper.
+
+{error}</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="55" />
+        <source>Properties loading did not complete.</source>
+        <translation>Inläsningen av egenskaper slutfördes inte.</translation>
+    </message>
+</context><context>
+    <name>SchemaObjectPropertiesDialog</name>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="49" />
+        <source>Only metadata visible to your database user is shown.</source>
+        <translation>Endast metadata som är synliga för din databasanvändare visas.</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="66" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="56" />
+        <source>Description</source>
+        <translation>Beskrivning</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="72" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="61" />
+        <source>Column</source>
+        <translation>Kolumn</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="62" />
+        <source>Data type</source>
+        <translation>Datatyp</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="63" />
+        <source>Nullable</source>
+        <translation>Tillåter NULL</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="64" />
+        <source>Default</source>
+        <translation>Standardvärde</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="78" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="71" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="65" />
+        <source>Constraints</source>
+        <translation>Villkor</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="68" />
+        <source>Property</source>
+        <translation>Egenskap</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="68" />
+        <source>Value</source>
+        <translation>Värde</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="70" />
+        <source>Name</source>
+        <translation>Namn</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="73" />
+        <source>References</source>
+        <translation>Referenser</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="74" />
+        <source>Definition</source>
+        <translation>Definition</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="76" />
+        <source>Columns</source>
+        <translation>Kolumner</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="77" />
+        <source>Extended properties</source>
+        <translation>Utökade egenskaper</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="92" />
+        <source>Retry</source>
+        <translation>Försök igen</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="95" />
+        <source>Copy selected cells</source>
+        <translation>Kopiera markerade celler</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="103" />
+        <source>Properties (table: {name})</source>
+        <translation>Egenskaper (tabell: {name})</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="105" />
+        <source>Properties (view: {name})</source>
+        <translation>Egenskaper (vy: {name})</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
+        <source>No</source>
+        <translation>Nej</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="136" />
+        <source>Not set</source>
+        <translation>Inte angivet</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="137" />
+        <source>Not applicable</source>
+        <translation>Inte tillämpligt</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="138" />
+        <source>Not supported</source>
+        <translation>Stöds inte</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="139" />
+        <source>Unavailable</source>
+        <translation>Inte tillgängligt</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="144" />
+        <source>Primary key</source>
+        <translation>Primärnyckel</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="145" />
+        <source>Foreign key</source>
+        <translation>Främmande nyckel</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="146" />
+        <source>Unique</source>
+        <translation>Unikt</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="208" />
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="147" />
+        <source>Check</source>
+        <translation>Kontrollvillkor</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="153" />
+        <source>Loading properties...</source>
+        <translation>Läser in egenskaper...</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="172" />
+        <source>The connection changed. Close this dialog and reopen Properties.</source>
+        <translation>Anslutningen har ändrats. Stäng dialogrutan och öppna Egenskaper igen.</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="245" />
+        <source>Identity</source>
+        <translation>Identitet</translation>
+    </message>
+    <message>
+        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="246" />
+        <source>Generated</source>
+        <translation>Genererad</translation>
+    </message>
+    <message>
         <source>Properties</source>
-        <translation>Egenskaper</translation>
+        <translation type="vanished">Egenskaper</translation>
+    </message>
+    <message>
+        <source>Table</source>
+        <translation type="vanished">Tabell</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation type="vanished">Vy</translation>
     </message>
 </context><context>
     <name>SettingsEditor</name>
@@ -12026,205 +12271,4 @@ Snabbkommando: Ctrl+Z</translation>
         <source>Analyze data</source>
         <translation>Analysera data</translation>
     </message>
-</context><context>
-    <name>SchemaObjectPropertiesController</name>
-    <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="53" />
-        <source>Load object properties</source>
-        <translation>Läs in objektegenskaper</translation>
-    </message>
-    <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="54" />
-        <source>Could not load properties.
-
-{error}</source>
-        <translation>Kunde inte läsa in egenskaper.
-
-{error}</translation>
-    </message>
-    <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="55" />
-        <source>Properties loading did not complete.</source>
-        <translation>Inläsningen av egenskaper slutfördes inte.</translation>
-    </message>
-</context>
-<context>
-    <name>SchemaObjectPropertiesDialog</name>
-    <message>
-        <source>Properties</source>
-        <translation type="vanished">Egenskaper</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="52" />
-        <source>Only metadata visible to your database user is shown.</source>
-        <translation>Endast metadata som är synliga för din databasanvändare visas.</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="67" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="58" />
-        <source>Description</source>
-        <translation>Beskrivning</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="73" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="62" />
-        <source>Column</source>
-        <translation>Kolumn</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="63" />
-        <source>Data type</source>
-        <translation>Datatyp</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="64" />
-        <source>Nullable</source>
-        <translation>Tillåter NULL</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="65" />
-        <source>Default</source>
-        <translation>Standardvärde</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="79" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="72" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="66" />
-        <source>Constraints</source>
-        <translation>Villkor</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="69" />
-        <source>Property</source>
-        <translation>Egenskap</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="69" />
-        <source>Value</source>
-        <translation>Värde</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="71" />
-        <source>Name</source>
-        <translation>Namn</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="74" />
-        <source>References</source>
-        <translation>Referenser</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="75" />
-        <source>Definition</source>
-        <translation>Definition</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="77" />
-        <source>Columns</source>
-        <translation>Kolumner</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="78" />
-        <source>Extended properties</source>
-        <translation>Utökade egenskaper</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="89" />
-        <source>Retry</source>
-        <translation>Försök igen</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="92" />
-        <source>Copy selected cells</source>
-        <translation>Kopiera markerade celler</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="122" />
-        <source>Yes</source>
-        <translation>Ja</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="122" />
-        <source>No</source>
-        <translation>Nej</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="125" />
-        <source>Not set</source>
-        <translation>Inte angivet</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="126" />
-        <source>Not applicable</source>
-        <translation>Inte tillämpligt</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="127" />
-        <source>Not supported</source>
-        <translation>Stöds inte</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="128" />
-        <source>Unavailable</source>
-        <translation>Inte tillgängligt</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
-        <source>Primary key</source>
-        <translation>Primärnyckel</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="134" />
-        <source>Foreign key</source>
-        <translation>Främmande nyckel</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="135" />
-        <source>Unique</source>
-        <translation>Unikt</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="136" />
-        <source>Check</source>
-        <translation>Kontrollvillkor</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="142" />
-        <source>Loading properties...</source>
-        <translation>Läser in egenskaper...</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="158" />
-        <source>The connection changed. Close this dialog and reopen Properties.</source>
-        <translation>Anslutningen har ändrats. Stäng dialogrutan och öppna Egenskaper igen.</translation>
-    </message>
-    <message>
-        <source>Table</source>
-        <translation type="vanished">Tabell</translation>
-    </message>
-    <message>
-        <source>View</source>
-        <translation type="vanished">Vy</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="221" />
-        <source>Identity</source>
-        <translation>Identitet</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="222" />
-        <source>Generated</source>
-        <translation>Genererad</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="99" />
-        <source>Properties (table: {name})</source>
-        <translation>Egenskaper (tabell: {name})</translation>
-    </message>
-    <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="101" />
-        <source>Properties (view: {name})</source>
-        <translation>Egenskaper (vy: {name})</translation>
-    </message>
-</context>
-</TS>
+</context></TS>

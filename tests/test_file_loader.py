@@ -21,6 +21,11 @@ from pyqvd.qvd import (
     TimeValue,
 )
 
+from expo_jbm329.services.data_operations.columns import sort_dataframe
+from expo_jbm329.services.data_operations.convert import to_float_strict
+from expo_jbm329.services.data_operations.fill import count_excel_error_values, replace_values_with_missing
+from expo_jbm329.services.data_operations.text import clean_text
+from expo_jbm329.services.data_profile.semantics import infer_series_semantics
 from expo_jbm329.services.file_loader import FileLoader, OperationCancelledError
 from expo_jbm329.utils.dataframe_construction import dataframe_from_raw_values
 
@@ -71,6 +76,83 @@ def test_xlsx_missing_only_nullable_cell_types(
     assert frame["empty"].isna().all()
     assert frame["mixed"].tolist() == [1, "word", None]
     assert progress[0] == 0 and progress[-1] == 100
+
+
+def test_xlsx_percentage_mixed_column_preserves_stored_values(tmp_path: Path, loader: FileLoader) -> None:
+    path = tmp_path / "percentages.xlsx"
+    workbook = Workbook()
+    worksheet = workbook.active
+    assert worksheet is not None
+    worksheet.append(["record", "percentage", "note"])
+    worksheet.append(["first", 0.25, "keep"])
+    worksheet["B2"].number_format = "0%"
+    worksheet.append(["marker", "-", "keep"])
+    worksheet.append(["blank", None, "keep"])
+    workbook.save(path)
+    workbook.close()
+
+    frame = loader.load_df_auto(str(path))
+    original = frame.copy(deep=True)
+
+    assert frame.shape == (3, 3)
+    assert frame["record"].tolist() == ["first", "marker", "blank"]
+    assert frame["percentage"].tolist() == [0.25, "-", None]
+    assert frame["note"].tolist() == ["keep", "keep", "keep"]
+
+    ascending = sort_dataframe(frame, "percentage", ascending=True)
+    descending = sort_dataframe(frame, "percentage", ascending=False)
+    assert ascending["record"].tolist() == ["first", "marker", "blank"]
+    assert descending["record"].tolist() == ["marker", "first", "blank"]
+
+    semantics = infer_series_semantics(frame["percentage"])
+    assert semantics.can_be_datetime is False
+    assert semantics.can_be_float is False
+
+    cleaned = clean_text(descending, "percentage", remove="-")
+    cleaned_semantics = infer_series_semantics(cleaned["percentage"])
+    assert cleaned_semantics.can_be_datetime is False
+    assert cleaned_semantics.can_be_float is True
+
+    converted = to_float_strict(cleaned, "percentage")
+    numerically_sorted = sort_dataframe(converted, "percentage", ascending=True)
+
+    assert converted["percentage"].iloc[1] == 0.25
+    assert converted["percentage"].iloc[[0, 2]].isna().all()
+    assert numerically_sorted["record"].tolist() == ["first", "marker", "blank"]
+    assert numerically_sorted["note"].tolist() == ["keep", "keep", "keep"]
+    assert len(numerically_sorted) == len(frame)
+    pd.testing.assert_frame_equal(frame, original)
+
+
+def test_xlsx_error_cells_load_as_text_until_explicitly_marked_missing(tmp_path: Path, loader: FileLoader) -> None:
+    path = tmp_path / "errors.xlsx"
+    workbook = Workbook()
+    worksheet = workbook.active
+    assert worksheet is not None
+    worksheet.append(["record", "share"])
+    worksheet.append(["value", 0.25])
+    worksheet.append(["error", None])
+    worksheet["B3"].value = "#N/A"
+    worksheet["B3"].data_type = "e"
+    worksheet.append(["blank", None])
+    worksheet.append(["division", None])
+    worksheet["B5"].value = "#DIV/0!"
+    worksheet["B5"].data_type = "e"
+    workbook.save(path)
+    workbook.close()
+
+    frame = loader.load_df_auto(str(path))
+
+    assert frame["share"].tolist() == [0.25, "#N/A", None, "#DIV/0!"]
+    assert count_excel_error_values(frame["share"]) == {"#N/A": 1, "#DIV/0!": 1}
+
+    cleaned = replace_values_with_missing(frame, "share", ["#N/A", "#DIV/0!"])
+    converted = to_float_strict(cleaned, "share")
+
+    assert len(converted) == len(frame)
+    assert converted["record"].tolist() == frame["record"].tolist()
+    assert converted["share"].iloc[0] == 0.25
+    assert converted["share"].iloc[1:].isna().all()
 
 
 @pytest.mark.parametrize("index_col", [0, "id"])

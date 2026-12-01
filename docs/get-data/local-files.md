@@ -60,6 +60,9 @@ Floating-point cell values are not reclassified merely because they have
 no fractional part; however, a workbook may store `1.0` as an integer token.
 Integer precision is preserved during loading, but precision already lost
 when a spreadsheet application saved the workbook cannot be recovered.
+Percentage formatting is also presentation metadata: a cell stored as `0.25`
+with a `0%` display format loads as `0.25`, not `25`. Mixed numeric/text
+columns retain their stored values for later cleaning and explicit conversion.
 
 **Legacy `.xls` limitation:** although `.xls` is listed by the file workflow,
 the current openpyxl reader cannot load this format. Save the workbook as

@@ -105,6 +105,7 @@ class ResultTabColumnHeaderContextMenu:
     TR_REMOVE_REGEX = QT_TR_NOOP("Remove text (regex)…")
     TR_KEEP_DIGITS = QT_TR_NOOP("Keep digits only")
     TR_KEEP_LETTERS = QT_TR_NOOP("Keep letters only")
+    TR_EXCEL_ERRORS_TO_MISSING = QT_TR_NOOP("Replace Excel errors with missing…")
 
     # Fill missing values
     TR_FILL_MISSING = QT_TR_NOOP("Fill missing values…")
@@ -345,6 +346,16 @@ class ResultTabColumnHeaderContextMenu:
             action_map,
             self._tr(self.TR_KEEP_LETTERS),
             "clean.letters",
+            enabled=one and caps.can_clean_text,
+        )
+
+        clean_menu.addSeparator()
+
+        self._add_menu_action(
+            clean_menu,
+            action_map,
+            self._tr(self.TR_EXCEL_ERRORS_TO_MISSING),
+            "clean.excel_errors",
             enabled=one and caps.can_clean_text,
         )
 

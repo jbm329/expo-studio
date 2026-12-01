@@ -19,8 +19,11 @@ Design principles:
 from __future__ import annotations
 
 import logging
+import math
+from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Literal, cast
 
+import numpy as np
 import pandas as pd
 import pandas.api.types as pdt
 from pandas import CategoricalDtype
@@ -136,6 +139,124 @@ def to_float(
         msg = f"Could not convert column '{column}' to float64: {exc}"
         raise TypeError(msg) from exc
 
+    return new_df
+
+
+def to_numeric_series_strict(series: pd.Series, *, target: Literal["integer", "float"]) -> pd.Series:
+    """Convert a numeric Series without silently discarding nonblank values.
+
+    Blank text becomes missing. Integer conversion rejects fractions and values
+    outside Int64; float conversion rejects overflow and integer precision loss.
+
+    Args:
+        series: Source values.
+        target: Requested numeric representation.
+
+    Returns:
+        A nullable Int64 Series or a float64 Series, preserving the index and name.
+
+    Raises:
+        ValueError: If a nonblank value is invalid or cannot be represented safely.
+    """
+    blank_text = series.map(lambda value: isinstance(value, str) and not value.strip())
+    normalized = series.mask(blank_text, pd.NA)
+    missing = normalized.isna().to_numpy(dtype=bool)
+
+    try:
+        source_decimals = [
+            None if is_missing else _to_decimal(value)
+            for value, is_missing in zip(normalized.to_numpy(copy=False), missing, strict=True)
+        ]
+        parsed = pd.to_numeric(normalized, errors="raise")
+    except (ArithmeticError, TypeError, ValueError):
+        msg = "Values are invalid or cannot be represented safely."
+        raise ValueError(msg) from None
+
+    if target == "integer":
+        integers: list[int | None] = []
+        lower = np.iinfo(np.int64).min
+        upper = np.iinfo(np.int64).max
+        for value in source_decimals:
+            if value is None:
+                integers.append(None)
+                continue
+            if not value.is_finite() or value != value.to_integral_value():
+                msg = "Values must be finite whole numbers."
+                raise ValueError(msg)
+            integer = int(value)
+            if integer < lower or integer > upper:
+                msg = "Values exceed the Int64 range."
+                raise ValueError(msg)
+            integers.append(integer)
+        return pd.Series(pd.array(integers, dtype="Int64"), index=series.index, name=series.name)
+
+    converted = parsed.astype("float64")
+    for value, converted_value in zip(source_decimals, converted.to_numpy(copy=False), strict=True):
+        if value is None:
+            continue
+        float_value = float(converted_value)
+        if value.is_finite():
+            if not math.isfinite(float_value):
+                msg = "Values exceed the float64 range."
+                raise ValueError(msg)
+            if value == value.to_integral_value() and int(float_value) != int(value):
+                msg = "Integer values cannot be represented exactly as float64."
+                raise ValueError(msg)
+        elif value.is_nan():
+            msg = "NaN values cannot be represented as float64."
+            raise ValueError(msg)
+        elif value.is_infinite() and float(value) != float_value:
+            msg = "Infinite values cannot be represented as float64."
+            raise ValueError(msg)
+    return converted
+
+
+def _to_decimal(value: object) -> Decimal:
+    """Parse a scalar value as Decimal for exact integer precision checks."""
+    if isinstance(value, Decimal):
+        return value
+    if isinstance(value, (bool, np.bool_)):
+        return Decimal(int(value))
+
+    text = value.strip() if isinstance(value, str) else str(value)
+    try:
+        return Decimal(text)
+    except (InvalidOperation, ValueError):
+        msg = "Value is not numeric."
+        raise ValueError(msg) from None
+
+
+def to_integer_strict(df: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Convert a column to Int64, rejecting nonnumeric, fractional and unsafe values."""
+    if column not in df.columns:
+        msg = f"Column '{column}' not found."
+        raise KeyError(msg)
+
+    try:
+        converted = to_numeric_series_strict(df[column], target="integer")
+    except ValueError:
+        msg = f"Could not safely convert column '{column}' to Int64; clean invalid or fractional values first."
+        raise TypeError(msg) from None
+
+    new_df = df.copy()
+    new_df[column] = converted
+    return new_df
+
+
+def to_float_strict(df: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Convert a column to float64, rejecting invalid values and integer precision loss."""
+    if column not in df.columns:
+        msg = f"Column '{column}' not found."
+        raise KeyError(msg)
+
+    try:
+        converted = to_numeric_series_strict(df[column], target="float")
+    except ValueError:
+        msg = f"Could not safely convert column '{column}' to float64; clean invalid values first."
+        raise TypeError(msg) from None
+
+    new_df = df.copy()
+    new_df[column] = converted
     return new_df
 
 
