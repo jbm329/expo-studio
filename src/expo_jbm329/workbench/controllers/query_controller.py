@@ -80,6 +80,7 @@ class QueryController:
     __slots__ = (
         "__weakref__",
         "_async_ops",
+        "_can_execute_sql",
         "_dialogs",
         "_get_current_connection",
         "_get_sql",
@@ -101,6 +102,7 @@ class QueryController:
         set_status: Callable[[str, int | None], None],
         get_sql: Callable[[bool], str | None],
         get_current_connection: Callable[[], str | None],
+        can_execute_sql: Callable[[], bool],
         dialogs: DialogService | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
@@ -113,6 +115,8 @@ class QueryController:
             set_status: Callback to set status messages.
             get_sql: Callback to extract full SQL or selected SQL.
             get_current_connection: Callback to get the current connection name.
+            can_execute_sql: Returns whether the active editor tab may run SQL,
+                which requires its connection to be connected.
             dialogs: Optional dialog service (QtDialogService by default).
             logger: Optional logger instance.
         """
@@ -122,6 +126,7 @@ class QueryController:
         self._set_status = set_status
         self._get_sql = get_sql
         self._get_current_connection = get_current_connection
+        self._can_execute_sql = can_execute_sql
         self._dialogs = dialogs or QtDialogService()
         self._logger = logger or logging.getLogger("applogger.service")
 
@@ -204,6 +209,19 @@ class QueryController:
                 len(sql_text) if sql_text else 0,
             )
 
+            self._dialogs.info(
+                parent=self._parent,
+                title=self._tr(self.TR_NO_CONNECTION),
+                text=self._tr(self.TR_SELECT_CONNECTION),
+            )
+            return
+
+        if not self._can_execute_sql():
+            # Running would silently reopen a backend the user disconnected.
+            self._logger.warning(
+                "QueryController: BLOCKED - connection is not connected (conn=%s)",
+                connection_name,
+            )
             self._dialogs.info(
                 parent=self._parent,
                 title=self._tr(self.TR_NO_CONNECTION),

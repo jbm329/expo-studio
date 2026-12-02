@@ -459,7 +459,8 @@ class WorkbenchServices:
             icon_service=icon_service,
             connect_connection=connections.connect,
             disconnect_connection=connections.disconnect,
-            get_current_connection=editor_tab_manager.get_connection_for_active_tab,
+            # Refresh must not reopen a connection the user disconnected.
+            get_current_connection=editor_tab_manager.get_runnable_connection_for_active_tab,
             restore_baseline_status=ui.restore_status,
             dialogs=app.dialogs,
             open_object_properties=object_properties.open,
@@ -500,6 +501,7 @@ class WorkbenchServices:
             set_status=ui.set_status,
             get_sql=lambda use_sel: editor_panel.get_active_sql(use_selection=use_sel),
             get_current_connection=editor_tab_manager.get_connection_for_active_tab,
+            can_execute_sql=editor_tab_manager.can_execute_sql,
             dialogs=app.dialogs,
             logger=app.log_service,
         )

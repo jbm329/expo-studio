@@ -171,7 +171,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         icon_service=QIconService(),
         connect_connection=connections.connect,
         disconnect_connection=connections.disconnect,
-        get_current_connection=tab_manager.get_connection_for_active_tab,
+        get_current_connection=tab_manager.get_runnable_connection_for_active_tab,
         restore_baseline_status=lambda: None,
         dialogs=SimpleNamespace(critical=MagicMock()),
         resolve_dialect=lambda _connection: SqliteDialect(),
@@ -291,6 +291,37 @@ def test_associating_tab_with_disconnected_connection_marks_it_disconnected(work
 
     assert tab.state == EditorTabState.DISCONNECTED
     assert "(disconnected)" in workbench.tab_manager.build_tab_title(tab)
+
+
+def test_run_state_follows_the_active_tab_connection(workbench: Workbench) -> None:
+    run_states: list[bool] = []
+    # Mirrors ExpoStudio, which enables the toolbar Run actions from this callback.
+    workbench.editor_panel.on_active_tab_changed(lambda: run_states.append(workbench.editor_panel.can_execute_sql()))
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+    workbench.activate("Sales")
+    assert run_states[-1] is True
+
+    workbench.disconnect("Sales")
+    assert run_states[-1] is False
+
+    workbench.activate("Finance")
+    assert run_states[-1] is True
+
+    workbench.activate("Sales")
+    workbench.connect("Sales")
+    assert run_states[-1] is True
+
+
+def test_refresh_does_not_reconnect_a_disconnected_tab(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.activate("Sales")
+    workbench.disconnect("Sales")
+
+    workbench.schema.refresh_current_schema()
+
+    assert not workbench.is_connected("Sales")
+    assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.DISCONNECTED]
 
 
 def test_duplicating_disconnected_tab_keeps_it_disconnected(workbench: Workbench) -> None:

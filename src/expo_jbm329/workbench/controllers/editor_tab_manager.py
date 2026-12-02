@@ -393,18 +393,6 @@ class EditorTabManager:
                 affected,
             )
 
-    def on_active_connection_changed(self, *, previous: str | None, current: str | None) -> None:
-        """Handle active connection changes."""
-        if current:
-            # Reconnect existing tabs
-            self.on_connection_reconnected(current)
-
-            # If no tab exists for this connection, create policy decision elsewhere
-            return
-
-        if previous:
-            self.on_connection_disconnected(previous)
-
     def mark_dirty(self, tab_id: str) -> None:
         """Mark a tab as dirty if it is not already."""
         tab = self._tabs.get(tab_id)
@@ -453,6 +441,17 @@ class EditorTabManager:
         """Return the connection name for the active tab, if any."""
         tab = self.get_active_tab()
         if not tab:
+            return None
+        return tab.connection_name
+
+    def get_runnable_connection_for_active_tab(self) -> str | None:
+        """Return the active tab's connection only while that connection is connected.
+
+        Returns:
+            The connection name for a runnable (BOUND) active tab, otherwise None.
+        """
+        tab = self.get_active_tab()
+        if tab is None or tab.state != EditorTabState.BOUND:
             return None
         return tab.connection_name
 
