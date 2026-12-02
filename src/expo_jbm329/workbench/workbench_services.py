@@ -448,6 +448,10 @@ class WorkbenchServices:
         def refresh_schema_connections() -> None:
             schema.refresh_connections(connections.get_connection_names())
 
+        # Reset only the disconnected or edited connection's node; a list
+        # refresh keeps every other connection node as it is.
+        connections.on_connection_invalidated(schema.reset_connection_node)
+
         # Rebuild schema tree when connection list changes
         connections.on_connection_list_changed(refresh_schema_connections)
 

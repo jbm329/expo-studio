@@ -37,6 +37,8 @@ DuckDB settings are rejected before either saving or testing.
 
 **Save**, **Test connection** and a confirmed **Delete** invalidate the named
 connection's cached backend and schema metadata for every database type.
+Other connections in the schema browser stay connected and keep their loaded
+schema; **Add** does not disconnect any connection.
 Reconnect through the schema browser when needed. Test connection uses the
 newly saved settings rather than an older cached connection. An open
 [Properties dialog](../get-data/sql-queries.md#object-properties) for that

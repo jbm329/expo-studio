@@ -169,6 +169,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         resolve_dialect=lambda _connection: SqliteDialect(),
     )
     connections.bind_schema_loader(schema.load_schema_tree)
+    connections.on_connection_invalidated(schema.reset_connection_node)
     schema.refresh_connections(connections.get_connection_names())
     return Workbench(connections, schema, editor_panel, tab_manager, tree, close_db)
 
@@ -182,23 +183,23 @@ def test_connecting_several_connections_keeps_each_connected(workbench: Workbenc
     assert [tab.state for tab in workbench.tabs_for("Finance")] == [EditorTabState.BOUND]
 
 
-@pytest.mark.xfail(strict=True, reason="Refreshing the connection list rebuilds every node as disconnected")
 @pytest.mark.parametrize(
     "names",
-    [[*CONNECTIONS, "New"], ["Sales", "Archive"]],
-    ids=["add", "delete-other"],
+    [[*CONNECTIONS, "New"], ["Sales", "Archive"], ["Archive", "Sales", "Finance"]],
+    ids=["add", "delete-other", "reorder"],
 )
 def test_connection_list_refresh_keeps_connected_nodes(workbench: Workbench, names: list[str]) -> None:
     workbench.connect("Sales")
+    workbench.node("Sales").setExpanded(True)
 
     workbench.schema.refresh_connections(names)
 
     assert workbench.node_names() == names
     assert workbench.is_connected("Sales")
+    assert workbench.node("Sales").isExpanded()
     assert not any(workbench.is_connected(name) for name in names if name != "Sales")
 
 
-@pytest.mark.xfail(strict=True, reason="Connect is ignored after a list refresh marked the node disconnected")
 def test_connect_after_connection_list_refresh_shows_schema(workbench: Workbench) -> None:
     workbench.connect("Sales")
     workbench.schema.refresh_connections(CONNECTIONS)
@@ -208,7 +209,6 @@ def test_connect_after_connection_list_refresh_shows_schema(workbench: Workbench
     assert workbench.is_connected("Sales")
 
 
-@pytest.mark.xfail(strict=True, reason="Editing one connection resets every connection node")
 def test_editing_connection_resets_only_that_node(workbench: Workbench) -> None:
     workbench.connect("Sales")
     workbench.connect("Finance")
@@ -218,6 +218,18 @@ def test_editing_connection_resets_only_that_node(workbench: Workbench) -> None:
 
     assert not workbench.is_connected("Finance")
     assert workbench.is_connected("Sales")
+
+
+def test_reset_connection_node_is_repeatable_and_ignores_unknown_names(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+
+    workbench.schema.reset_connection_node("Sales")
+    workbench.schema.reset_connection_node("Sales")
+    workbench.schema.reset_connection_node("Missing")
+
+    assert workbench.node_names() == CONNECTIONS
+    assert workbench.node("Sales").childCount() == 0
+    assert workbench.node("Sales").data(0, Qt.ItemDataRole.UserRole)["connected"] is False
 
 
 @pytest.mark.xfail(strict=True, reason="Only the active connection updates editor tabs on disconnect")
