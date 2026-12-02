@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import QTabWidget, QTreeWidgetItem, QWidget
 
 from expo_jbm329.db.dialects.sqlite import SqliteDialect
 from expo_jbm329.gui.widgets.schema_tree_widget import SchemaTreeWidget
+from expo_jbm329.services.connection_session_service import ConnectionSessionService
 from expo_jbm329.services.schema_cache import SchemaCacheEntry
 from expo_jbm329.services.schema_model import build_schema_dict
 from expo_jbm329.workbench.controllers import schema_controller
@@ -133,8 +134,11 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
     close_db = MagicMock()
     connections = ConnectionController(
         get_connection_names=lambda: CONNECTIONS,
-        clear_schema_cache=cache.clear_for,
-        close_db_connection=close_db,
+        sessions=ConnectionSessionService(
+            close_backend=close_db,
+            clear_schema=cache.clear_for,
+            cancel_scope=lambda _scope: 0,
+        ),
     )
     tab_manager = EditorTabManager()
     editor_panel = EditorPanelController(

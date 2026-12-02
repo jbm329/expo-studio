@@ -21,6 +21,7 @@ from expo_jbm329.db.core.object_properties import (
     SchemaObjectKind,
 )
 from expo_jbm329.i18n.language import Language
+from expo_jbm329.services.connection_session_service import ConnectionSessionService
 from expo_jbm329.workbench.controllers.connection_controller import ConnectionController
 from expo_jbm329.workbench.controllers.schema_object_properties_controller import SchemaObjectPropertiesController
 
@@ -180,8 +181,11 @@ def test_connection_invalidation_survives_same_name_reconnect(controller, snapsh
     ctrl, operations, loader = controller
     connections = ConnectionController(
         get_connection_names=lambda: ["Clicked", "Other"],
-        close_db_connection=lambda _name: None,
-        clear_schema_cache=lambda _name: None,
+        sessions=ConnectionSessionService(
+            close_backend=lambda _name: None,
+            clear_schema=lambda _name: None,
+            cancel_scope=lambda _scope: 0,
+        ),
     )
     connections.bind_schema_loader(lambda _name, _force: None)
     connections.on_connection_invalidated(ctrl.invalidate_connection)

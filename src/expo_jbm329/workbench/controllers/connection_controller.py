@@ -7,12 +7,15 @@ Protocol definitions for type-safe callback definitions.
 
 from __future__ import annotations
 
-import contextlib
 import logging
 from typing import TYPE_CHECKING
 
+from expo_jbm329.services.connection_session_service import ConnectionState
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+
+    from expo_jbm329.services.connection_session_service import ConnectionSessionService, ConnectionStateChange
 
 
 class ConnectionController:
@@ -23,6 +26,9 @@ class ConnectionController:
     responds to selection changes, and coordinates with other services to
     load schemas and update UI state.
 
+    Connection state is owned by the injected ``ConnectionSessionService``;
+    this controller starts its transitions and keeps its existing callbacks.
+
     All dependencies are injected as callbacks, ensuring the controller
     remains decoupled from ExpoStudio implementation details.
     """
@@ -30,14 +36,12 @@ class ConnectionController:
     __slots__ = (
         "__weakref__",
         "_active_connection",
-        "_clear_schema_cache",
-        "_close_db",
         "_get_connection_names",
         "_load_schema",
         "_logger",
         "_on_active_connection_changed",
-        "_on_connection_invalidated",
         "_on_connection_list_changed",
+        "_sessions",
     )
     """
     Note:
@@ -53,21 +57,18 @@ class ConnectionController:
         self,
         *,
         get_connection_names: Callable[[], Iterable[str]],
-        clear_schema_cache: Callable[[str], None],
-        close_db_connection: Callable[[str], None],
+        sessions: ConnectionSessionService,
         logger: logging.Logger | None = None,
     ) -> None:
         """Initialize the ConnectionController.
 
         Args:
             get_connection_names: Callback to retrieve available connection names.
-            clear_schema_cache: Callback to clear the schema cache.
-            close_db_connection: Callback to close database connections.
+            sessions: Owner of connection state and teardown.
             logger: Optional logger instance.
         """
         self._get_connection_names = get_connection_names
-        self._clear_schema_cache = clear_schema_cache
-        self._close_db = close_db_connection
+        self._sessions = sessions
         self._logger = logger or logging.getLogger("applogger.ui")
 
         self._active_connection: str | None = None
@@ -76,7 +77,6 @@ class ConnectionController:
         self._load_schema: Callable[[str, bool], None] | None = None
         self._on_connection_list_changed: list[Callable[[], None]] = []
         self._on_active_connection_changed: list[Callable[[str | None, str | None], None]] = []
-        self._on_connection_invalidated: list[Callable[[str], None]] = []
 
     # ==================================================================
     # Public connection API
@@ -101,6 +101,9 @@ class ConnectionController:
 
         self._logger.info("ConnectionController: connecting to %s", name)
 
+        # Reloading the schema of a connected, non-active connection keeps its session.
+        generation = None if self._sessions.is_connected(name) else self._sessions.begin_connect(name)
+
         previous = self._active_connection
         self._active_connection = name
 
@@ -117,10 +120,16 @@ class ConnectionController:
             RuntimeError,
             TypeError,
             ValueError,
-        ):
+        ) as exc:
             self._logger.debug("ConnectionController: connection failed, reverting state for %s", name)
             self._active_connection = previous
+            if generation is not None:
+                # Ignored by the owner when the schema loader already disconnected.
+                self._sessions.fail_connect(name, generation, str(exc))
             raise
+
+        if generation is not None:
+            self._sessions.complete_connect(name, generation)
 
         for cb in self._on_active_connection_changed:
             try:
@@ -148,12 +157,7 @@ class ConnectionController:
             return
 
         self._logger.info("ConnectionController: disconnecting from %s", name)
-        self._notify_invalidated(name)
-
-        # Clear schema cache
-        with contextlib.suppress(Exception):
-            self._clear_schema_cache(name)
-            self._close_db(name)
+        self._sessions.disconnect(name)
 
         # If the disconnected connection was active, clear active_connection
         if self._active_connection == name:
@@ -195,21 +199,24 @@ class ConnectionController:
         Unlike a best-effort user disconnect, failures propagate to the caller
         so a connection test cannot report success using stale configuration.
         """
-        self._notify_invalidated(name)
-        self._close_db(name)
-        self._clear_schema_cache(name)
+        self._sessions.invalidate(name)
         if self._active_connection == name:
             self._active_connection = None
             for callback in self._on_active_connection_changed:
                 callback(name, None)
 
     def on_connection_invalidated(self, callback: Callable[[str], None]) -> None:
-        """Subscribe to invalidation regardless of the active editor/connection."""
-        self._on_connection_invalidated.append(callback)
+        """Subscribe to invalidation regardless of the active editor/connection.
 
-    def _notify_invalidated(self, name: str) -> None:
-        for callback in self._on_connection_invalidated:
-            callback(name)
+        The callback runs for every teardown of a connection (disconnect,
+        failed connect and configuration change), before its backend closes.
+        """
+
+        def on_session_changed(change: ConnectionStateChange) -> None:
+            if change.current == ConnectionState.DISCONNECTED:
+                callback(change.name)
+
+        self._sessions.subscribe(on_session_changed)
 
     def on_connection_list_changed(self, callback: Callable[[], None]) -> None:
         """Register a callback to be invoked when connection state changes."""

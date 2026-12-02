@@ -16,6 +16,7 @@ from expo_jbm329.db.core.models import SqlError, SqlResult
 from expo_jbm329.gui.dialogs.service.null_dialog_service import NullDialogService
 from expo_jbm329.gui.dialogs.workflows.file.file_dialog_service import FileDialogService, OpenFileRequest
 from expo_jbm329.i18n.language import Language
+from expo_jbm329.services.connection_session_service import ConnectionSessionService
 from expo_jbm329.services.schema_cache import SchemaCacheEntry, SchemaCacheManager
 from expo_jbm329.workbench.controllers.connection_controller import ConnectionController
 from expo_jbm329.workbench.workbench_services import WorkbenchServices, wire_connection_state
@@ -559,8 +560,11 @@ def test_duckdb_edit_invalidates_backend_schema_and_stale_prefetch_via_workbench
     base.execute_sql_safe("Duck file", "SELECT 1")
     controller = ConnectionController(
         get_connection_names=lambda: read_connections().keys(),
-        clear_schema_cache=cache.clear_for,
-        close_db_connection=base.close_connection,
+        sessions=ConnectionSessionService(
+            close_backend=base.close_connection,
+            clear_schema=cache.clear_for,
+            cancel_scope=lambda _scope: 0,
+        ),
     )
     controller.bind_schema_loader(lambda name, refresh: None)
     controller.connect("Duck file")

@@ -14,6 +14,7 @@ from expo_jbm329.app.settings.config_store import read_connections
 from expo_jbm329.db.base import close_connection
 from expo_jbm329.gui.custom_tab_bar import CustomTabBar
 from expo_jbm329.gui.gui_utils import ui_invoke
+from expo_jbm329.services.connection_session_service import ConnectionSessionService
 from expo_jbm329.services.file_job_service import FileJobService
 from expo_jbm329.services.schema_model import build_schema_dict
 from expo_jbm329.utils.dialog_state import DialogState
@@ -415,10 +416,15 @@ class WorkbenchServices:
         # ============================================================
         # CONNECTION CONTROLLER
         # ============================================================
+        connection_sessions = ConnectionSessionService(
+            close_backend=close_connection,
+            clear_schema=app.schema_cache.clear_for,
+            cancel_scope=app.job_mgr.cancel_scope,
+            logger=app.log_service,
+        )
         connections = ConnectionController(
             get_connection_names=lambda: read_connections().keys(),
-            clear_schema_cache=app.schema_cache.clear_for,
-            close_db_connection=close_connection,
+            sessions=connection_sessions,
             logger=app.log_ui,
         )
 
