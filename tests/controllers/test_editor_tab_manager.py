@@ -1,13 +1,19 @@
 from __future__ import annotations
 
+import pytest
+
 from expo_jbm329.workbench.controllers.editor_tab_manager import (
     EditorTabManager,
     EditorTabState,
 )
 
 
+def make_manager(*connected: str) -> EditorTabManager:
+    return EditorTabManager(is_connected=lambda name: name in connected)
+
+
 def test_create_and_manage_tabs():
-    mgr = EditorTabManager()
+    mgr = make_manager()
     tab = mgr.create_tab()
 
     assert tab.base_title.startswith("Query")
@@ -17,7 +23,7 @@ def test_create_and_manage_tabs():
 
 
 def test_bind_state_and_dirty_flags():
-    mgr = EditorTabManager()
+    mgr = make_manager("conn")
     tab = mgr.create_tab()
 
     mgr.bind_tab_to_connection(tab.tab_id, "conn")
@@ -37,8 +43,39 @@ def test_bind_state_and_dirty_flags():
     assert mgr.get_tab(tab.tab_id).is_dirty is False
 
 
+@pytest.mark.parametrize(
+    ("connection_name", "expected"),
+    [
+        (None, EditorTabState.UNBOUND),
+        ("connected", EditorTabState.BOUND),
+        ("offline", EditorTabState.DISCONNECTED),
+    ],
+)
+def test_create_tab_derives_state_from_connection(connection_name, expected):
+    mgr = make_manager("connected")
+
+    tab = mgr.create_tab(connection_name=connection_name)
+
+    assert tab.state == expected
+    assert mgr.can_execute_sql() is (expected == EditorTabState.BOUND)
+
+
+@pytest.mark.parametrize(
+    ("connection_name", "expected"),
+    [("connected", EditorTabState.BOUND), ("offline", EditorTabState.DISCONNECTED)],
+)
+def test_bind_tab_derives_state_from_connection(connection_name, expected):
+    mgr = make_manager("connected")
+    tab = mgr.create_tab()
+
+    mgr.bind_tab_to_connection(tab.tab_id, connection_name)
+
+    assert tab.state == expected
+    assert tab.last_used_connection == connection_name
+
+
 def test_file_path_and_close():
-    mgr = EditorTabManager()
+    mgr = make_manager()
     tab = mgr.create_tab()
 
     mgr.set_file_path(tab.tab_id, "C:/tmp/test.sql")

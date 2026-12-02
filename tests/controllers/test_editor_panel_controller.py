@@ -143,7 +143,7 @@ def patch_editor_widgets(monkeypatch):
 @pytest.fixture
 def controller(monkeypatch):
     patch_editor_widgets(monkeypatch)
-    tab_manager = EditorTabManager()
+    tab_manager = EditorTabManager(is_connected=lambda _name: True)
     tab_widget = QTabWidget()
     parent = QWidget()
     ctrl = EditorPanelController(
@@ -188,7 +188,7 @@ def test_active_tab_text_helpers(controller):
 
 def _make_ctrl(get_cache_for, build_schema_dict=lambda schema: schema):
     return EditorPanelController(
-        tab_manager=EditorTabManager(),
+        tab_manager=EditorTabManager(is_connected=lambda _name: True),
         tab_widget=QTabWidget(),
         icon_service=DummyIconService(),
         highlighter_theme_service=DummyThemeService(),

@@ -82,7 +82,6 @@ class EditorPanelController(QWidget):
         "_get_connections",
         "_highlighter_theme_service",
         "_icon_service",
-        "_is_connected",
         "_lint_controllers",
         "_logger",
         "_on_active_tab_changed",
@@ -146,7 +145,6 @@ class EditorPanelController(QWidget):
 
         self._tab_context_menu: EditorTabContextMenu | None = None
 
-        self._is_connected: Callable[[str], bool] | None = None
         self._get_connections: Callable[[], Iterable[str]] | None = None
 
         # Mapping: tab_id -> EditorWidget
@@ -180,16 +178,13 @@ class EditorPanelController(QWidget):
     def bind_connection_provider(
         self,
         *,
-        is_connected: Callable[[str], bool],
         get_connections: Callable[[], Iterable[str]],
     ) -> None:
         """Bind connection-related providers after construction.
 
         Args:
-            is_connected: Returns whether a connection is currently connected.
             get_connections: Returns the configured connection names.
         """
-        self._is_connected = is_connected
         self._get_connections = get_connections
         self._try_init_tab_context_menu()
 
@@ -295,14 +290,6 @@ class EditorPanelController(QWidget):
         tab = self._tab_manager.get_tab(tab_id)
         if not tab:
             return
-
-        if self._is_connected is None:
-            return
-
-        if self._is_connected(connection_name):
-            tab.state = EditorTabState.BOUND
-        else:
-            tab.state = EditorTabState.DISCONNECTED
 
         self.update_tab(tab)
         self.notify_active_tab_changed()
@@ -1076,12 +1063,7 @@ class EditorPanelController(QWidget):
         if self._tab_context_menu is not None:
             return
 
-        if (
-            self._save_sql is None
-            or self._save_sql_as is None
-            or self._get_connections is None
-            or self._is_connected is None
-        ):
+        if self._save_sql is None or self._save_sql_as is None or self._get_connections is None:
             return  # Not ready yet
 
         self._tab_context_menu = EditorTabContextMenu(

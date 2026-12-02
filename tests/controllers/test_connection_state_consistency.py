@@ -141,7 +141,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         get_connection_names=lambda: CONNECTIONS,
         sessions=sessions,
     )
-    tab_manager = EditorTabManager()
+    tab_manager = EditorTabManager(is_connected=sessions.is_connected)
     editor_panel = EditorPanelController(
         tab_manager=tab_manager,
         tab_widget=QTabWidget(),
@@ -153,7 +153,6 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         parent=QWidget(),
     )
     editor_panel.bind_connection_provider(
-        is_connected=sessions.is_connected,
         get_connections=connections.get_connection_names,
     )
     editor_panel.widget().currentChanged.connect(editor_panel.on_current_tab_changed)
@@ -284,7 +283,16 @@ def test_associating_tab_with_connected_connection_makes_it_runnable(workbench: 
     assert tab.state == EditorTabState.BOUND
 
 
-@pytest.mark.xfail(strict=True, reason="Duplicating a disconnected tab creates a runnable tab")
+def test_associating_tab_with_disconnected_connection_marks_it_disconnected(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    tab = workbench.editor_panel.create_tab()
+
+    workbench.editor_panel.bind_tab_to_connection(tab.tab_id, "Finance")
+
+    assert tab.state == EditorTabState.DISCONNECTED
+    assert "(disconnected)" in workbench.tab_manager.build_tab_title(tab)
+
+
 def test_duplicating_disconnected_tab_keeps_it_disconnected(workbench: Workbench) -> None:
     workbench.connect("Sales")
     (original,) = workbench.tabs_for("Sales")

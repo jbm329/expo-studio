@@ -282,7 +282,14 @@ class WorkbenchServices:
         # ============================================================
         # EDITOR PANEL
         # ============================================================
-        editor_tab_manager = EditorTabManager()
+        # Created before the editor tabs, which derive their state from it.
+        connection_sessions = ConnectionSessionService(
+            close_backend=close_connection,
+            clear_schema=app.schema_cache.clear_for,
+            cancel_scope=app.job_mgr.cancel_scope,
+            logger=app.log_service,
+        )
+        editor_tab_manager = EditorTabManager(is_connected=connection_sessions.is_connected)
 
         def get_connection_engine(connection_name: str) -> str | None:
             """Return configured database engine key for a connection."""
@@ -414,12 +421,6 @@ class WorkbenchServices:
         # ============================================================
         # CONNECTION CONTROLLER
         # ============================================================
-        connection_sessions = ConnectionSessionService(
-            close_backend=close_connection,
-            clear_schema=app.schema_cache.clear_for,
-            cancel_scope=app.job_mgr.cancel_scope,
-            logger=app.log_service,
-        )
         connections = ConnectionController(
             get_connection_names=lambda: read_connections().keys(),
             sessions=connection_sessions,
@@ -427,7 +428,6 @@ class WorkbenchServices:
         )
 
         editor_panel.bind_connection_provider(
-            is_connected=connection_sessions.is_connected,
             get_connections=connections.get_connection_names,
         )
 
