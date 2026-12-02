@@ -26,8 +26,9 @@ class ConnectionController:
     responds to selection changes, and coordinates with other services to
     load schemas and update UI state.
 
-    Connection state is owned by the injected ``ConnectionSessionService``;
-    this controller starts its transitions and keeps its existing callbacks.
+    Connection state is owned by the injected ``ConnectionSessionService``.
+    Several connections can be connected at the same time; there is no
+    active connection.
 
     All dependencies are injected as callbacks, ensuring the controller
     remains decoupled from ExpoStudio implementation details.
@@ -35,11 +36,10 @@ class ConnectionController:
 
     __slots__ = (
         "__weakref__",
-        "_active_connection",
         "_get_connection_names",
         "_load_schema",
         "_logger",
-        "_on_active_connection_changed",
+        "_on_connection_connected",
         "_on_connection_list_changed",
         "_sessions",
     )
@@ -71,41 +71,48 @@ class ConnectionController:
         self._sessions = sessions
         self._logger = logger or logging.getLogger("applogger.ui")
 
-        self._active_connection: str | None = None
-
         # Wired later (explicitly)
         self._load_schema: Callable[[str, bool], None] | None = None
         self._on_connection_list_changed: list[Callable[[], None]] = []
-        self._on_active_connection_changed: list[Callable[[str | None, str | None], None]] = []
+        self._on_connection_connected: list[Callable[[str], None]] = []
 
     # ==================================================================
     # Public connection API
     # ==================================================================
 
-    @property
-    def active_connection(self) -> str | None:
-        """Return the active connection name, if any."""
-        return self._active_connection
-
     def connect(self, name: str) -> None:
-        """Connect to a database connection by name."""
+        """Connect a database connection, or re-sync one that is already connected.
+
+        Connecting never disconnects other connections. For a connected
+        connection the schema is loaded again and connected callbacks run
+        again, so views that drifted from the connection state are restored.
+        A request for a connection that is still connecting is ignored.
+
+        Args:
+            name: Configured connection name.
+
+        Raises:
+            RuntimeError: If the schema loader is not bound.
+        """
         if not name:
             return
         if self._load_schema is None:
             msg = "ConnectionController not wired: load_schema is missing"
             raise RuntimeError(msg)
 
-        if self._active_connection == name:
-            self._logger.debug("ConnectionController: already connected (%s)", name)
+        state = self._sessions.state(name)
+        if state == ConnectionState.CONNECTING:
+            self._logger.debug("ConnectionController: connect ignored, already connecting (%s)", name)
+            return
+
+        if state == ConnectionState.CONNECTED:
+            self._logger.info("ConnectionController: re-syncing connected connection %s", name)
+            self._load_schema(name, False)
+            self._notify_connected(name)
             return
 
         self._logger.info("ConnectionController: connecting to %s", name)
-
-        # Reloading the schema of a connected, non-active connection keeps its session.
-        generation = None if self._sessions.is_connected(name) else self._sessions.begin_connect(name)
-
-        previous = self._active_connection
-        self._active_connection = name
+        generation = self._sessions.begin_connect(name)
 
         try:
             self._load_schema(name, False)
@@ -121,95 +128,69 @@ class ConnectionController:
             TypeError,
             ValueError,
         ) as exc:
-            self._logger.debug("ConnectionController: connection failed, reverting state for %s", name)
-            self._active_connection = previous
-            if generation is not None:
-                # Ignored by the owner when the schema loader already disconnected.
-                self._sessions.fail_connect(name, generation, str(exc))
+            self._logger.debug("ConnectionController: connection failed (%s)", name)
+            # Ignored by the owner when the schema loader already disconnected.
+            self._sessions.fail_connect(name, generation, str(exc))
             raise
 
-        if generation is not None:
-            self._sessions.complete_connect(name, generation)
+        if self._sessions.complete_connect(name, generation):
+            self._notify_connected(name)
 
-        for cb in self._on_active_connection_changed:
-            try:
-                cb(previous, name)
-            except (
-                AttributeError,
-                ConnectionError,
-                FileNotFoundError,
-                IndexError,
-                KeyError,
-                LookupError,
-                OSError,
-                RuntimeError,
-                TypeError,
-                ValueError,
-            ):
-                self._logger.exception("ConnectionController: callback failed")
+    def disconnect(self, name: str) -> None:
+        """Disconnect a database connection.
 
-    def disconnect(self, name: str | None = None) -> None:
-        """Disconnect a specific database connection."""
-        if name is None:
-            name = self._active_connection
+        Teardown failures are logged by the session owner, not raised. Other
+        connections stay connected.
 
+        Args:
+            name: Configured connection name.
+        """
         if not name:
             return
 
         self._logger.info("ConnectionController: disconnecting from %s", name)
         self._sessions.disconnect(name)
 
-        # If the disconnected connection was active, clear active_connection
-        if self._active_connection == name:
-            previous = self._active_connection
-            self._active_connection = None
-
-            for cb in self._on_active_connection_changed:
-                try:
-                    cb(previous, None)
-                except (
-                    AttributeError,
-                    ConnectionError,
-                    FileNotFoundError,
-                    IndexError,
-                    KeyError,
-                    LookupError,
-                    OSError,
-                    RuntimeError,
-                    TypeError,
-                    ValueError,
-                ):
-                    self._logger.exception("ConnectionController: callback failed")
-
-        else:
-            # Non-active disconnect: do NOT emit active_connection_changed
-            self._logger.debug(
-                "ConnectionController: disconnected non-active connection %s (active=%s)",
-                name,
-                self._active_connection,
-            )
+    def shutdown(self) -> None:
+        """Tear down every open connection before the application closes."""
+        self._logger.info("ConnectionController: shutting down connections")
+        self._sessions.shutdown()
 
     def get_connection_names(self) -> list[str]:
         """Return available connection names."""
         return list(self._get_connection_names())
 
     def invalidate_configuration(self, name: str) -> None:
-        """Invalidate backend and schema state after a connection edit.
+        """Tear down a connection after its saved configuration changed or was deleted.
 
         Unlike a best-effort user disconnect, failures propagate to the caller
         so a connection test cannot report success using stale configuration.
+        A connection that is no longer configured is removed from the owner.
+
+        Args:
+            name: Configured connection name.
         """
-        self._sessions.invalidate(name)
-        if self._active_connection == name:
-            self._active_connection = None
-            for callback in self._on_active_connection_changed:
-                callback(name, None)
+        if name in self.get_connection_names():
+            self._sessions.invalidate(name)
+        else:
+            self._sessions.remove(name)
+
+    def on_connection_connected(self, callback: Callable[[str], None]) -> None:
+        """Register a callback invoked after a connection connected or re-synced.
+
+        Args:
+            callback: Called with the connection name.
+        """
+        self._on_connection_connected.append(callback)
 
     def on_connection_invalidated(self, callback: Callable[[str], None]) -> None:
-        """Subscribe to invalidation regardless of the active editor/connection.
+        """Subscribe to every teardown of a connection.
 
-        The callback runs for every teardown of a connection (disconnect,
-        failed connect and configuration change), before its backend closes.
+        The callback runs for disconnects, failed connects, configuration
+        changes, removals and shutdown, before the connection's backend closes.
+
+        Args:
+            callback: Called with the connection name.
         """
 
         def on_session_changed(change: ConnectionStateChange) -> None:
@@ -222,13 +203,6 @@ class ConnectionController:
         """Register a callback to be invoked when connection state changes."""
         self._on_connection_list_changed.append(callback)
 
-    def on_active_connection_changed(self, callback: Callable[[str | None, str | None], None]) -> None:
-        """Register a callback invoked when the active connection changes.
-
-        Callback receives (previous, current).
-        """
-        self._on_active_connection_changed.append(callback)
-
     def bind_schema_loader(self, loader: Callable[[str, bool], None]) -> None:
         """Bind schema loading callback."""
         self._load_schema = loader
@@ -236,6 +210,24 @@ class ConnectionController:
     # ==================================================================
     # Internal helpers
     # ==================================================================
+    def _notify_connected(self, name: str) -> None:
+        for callback in self._on_connection_connected:
+            try:
+                callback(name)
+            except (
+                AttributeError,
+                ConnectionError,
+                FileNotFoundError,
+                IndexError,
+                KeyError,
+                LookupError,
+                OSError,
+                RuntimeError,
+                TypeError,
+                ValueError,
+            ):
+                self._logger.exception("ConnectionController: connected callback failed")
+
     def _emit(self, callbacks: list[Callable[[], None]]) -> None:
         for cb in callbacks:
             try:

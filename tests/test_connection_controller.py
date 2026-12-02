@@ -41,61 +41,86 @@ def controller():
 def test_initial_state(controller):
     ctrl, mocks = controller
 
-    assert ctrl.active_connection is None
+    assert mocks["sessions"].connected_names() == []
     assert ctrl.get_connection_names() == ["Conn1", "Conn2"]
     mocks["get_names"].assert_called_once_with()
 
 
-def test_connect_updates_active_connection_and_callback(controller):
+def test_connect_loads_schema_and_notifies_connected(controller):
     ctrl, mocks = controller
     callback = MagicMock()
-    ctrl.on_active_connection_changed(callback)
+    ctrl.on_connection_connected(callback)
 
     ctrl.connect("Conn1")
 
-    assert ctrl.active_connection == "Conn1"
+    assert mocks["sessions"].is_connected("Conn1")
     mocks["load"].assert_called_once_with("Conn1", False)
-    callback.assert_called_once_with(None, "Conn1")
+    callback.assert_called_once_with("Conn1")
 
 
-def test_connect_to_same_does_nothing(controller):
+def test_connect_to_connected_connection_resyncs_without_new_session(controller):
     ctrl, mocks = controller
-
+    sessions = mocks["sessions"]
+    callback = MagicMock()
     ctrl.connect("Conn1")
+    generation = sessions.generation("Conn1")
+    ctrl.on_connection_connected(callback)
     mocks["load"].reset_mock()
 
     ctrl.connect("Conn1")
 
-    mocks["load"].assert_not_called()
-    assert ctrl.active_connection == "Conn1"
+    mocks["load"].assert_called_once_with("Conn1", False)
+    callback.assert_called_once_with("Conn1")
+    assert sessions.is_current("Conn1", generation)
 
 
-def test_disconnect_active_connection(controller):
+def test_connect_while_connecting_is_ignored(controller):
     ctrl, mocks = controller
     callback = MagicMock()
-    ctrl.on_active_connection_changed(callback)
+    ctrl.on_connection_connected(callback)
+
+    def reentrant_loader(name: str, _force_refresh: bool) -> None:
+        ctrl.connect(name)
+
+    ctrl.bind_schema_loader(reentrant_loader)
 
     ctrl.connect("Conn1")
-    ctrl.disconnect()
 
-    assert ctrl.active_connection is None
+    assert mocks["sessions"].is_connected("Conn1")
+    callback.assert_called_once_with("Conn1")
+
+
+def test_disconnect_connection(controller):
+    ctrl, mocks = controller
+    ctrl.connect("Conn1")
+
+    ctrl.disconnect("Conn1")
+
+    assert not mocks["sessions"].is_connected("Conn1")
     mocks["clear_cache"].assert_called_once_with("Conn1")
     mocks["close"].assert_called_once_with("Conn1")
-    callback.assert_any_call("Conn1", None)
 
 
-def test_disconnect_non_active_connection_does_not_clear_active_state(controller):
+def test_disconnect_keeps_other_connections_connected(controller):
     ctrl, mocks = controller
     ctrl.connect("Conn1")
-    callback = MagicMock()
-    ctrl.on_active_connection_changed(callback)
+    ctrl.connect("Conn2")
 
     ctrl.disconnect("Conn2")
 
-    assert ctrl.active_connection == "Conn1"
+    assert mocks["sessions"].connected_names() == ["Conn1"]
     mocks["clear_cache"].assert_called_once_with("Conn2")
     mocks["close"].assert_called_once_with("Conn2")
-    callback.assert_not_called()
+
+
+def test_disconnect_without_name_does_nothing(controller):
+    ctrl, mocks = controller
+    ctrl.connect("Conn1")
+
+    ctrl.disconnect("")
+
+    assert mocks["sessions"].is_connected("Conn1")
+    mocks["close"].assert_not_called()
 
 
 def test_connect_without_schema_loader_raises():
@@ -112,21 +137,14 @@ def test_connect_without_schema_loader_raises():
         ctrl.connect("Conn1")
 
 
-@pytest.mark.parametrize("active", [True, False])
-def test_invalidate_configuration_closes_backend_and_clears_schema(controller, active):
+@pytest.mark.parametrize("connected", [True, False])
+def test_invalidate_configuration_closes_backend_and_clears_schema(controller, connected):
     ctrl, mocks = controller
-    ctrl.connect("Conn1" if active else "Conn2")
-    callback = MagicMock()
-    ctrl.on_active_connection_changed(callback)
+    ctrl.connect("Conn1" if connected else "Conn2")
     ctrl.invalidate_configuration("Conn1")
     mocks["close"].assert_called_once_with("Conn1")
     mocks["clear_cache"].assert_called_once_with("Conn1")
-    if active:
-        assert ctrl.active_connection is None
-        callback.assert_called_once_with("Conn1", None)
-    else:
-        assert ctrl.active_connection == "Conn2"
-        callback.assert_not_called()
+    assert mocks["sessions"].connected_names() == ([] if connected else ["Conn2"])
 
 
 def test_invalidate_configuration_propagates_disposal_failure(controller):
@@ -135,21 +153,56 @@ def test_invalidate_configuration_propagates_disposal_failure(controller):
     mocks["close"].side_effect = RuntimeError("disposal failed")
     with pytest.raises(RuntimeError, match="disposal failed"):
         ctrl.invalidate_configuration("Conn1")
-    assert ctrl.active_connection == "Conn1"
+    assert not mocks["sessions"].is_connected("Conn1")
+
+
+def test_invalidate_configuration_removes_deleted_connection(controller):
+    ctrl, mocks = controller
+    sessions = mocks["sessions"]
+    ctrl.connect("Conn1")
+    changes = record_changes(sessions)
+    mocks["get_names"].return_value = ["Conn2"]
+
+    ctrl.invalidate_configuration("Conn1")
+
+    assert [(change.name, change.reason) for change in changes] == [
+        ("Conn1", ConnectionChangeReason.CONFIGURATION_REMOVED),
+    ]
+    assert sessions.snapshot("Conn1").generation == 0
+    mocks["close"].assert_called_once_with("Conn1")
+
+
+def test_shutdown_tears_down_every_connection_and_refuses_connects(controller):
+    ctrl, mocks = controller
+    sessions = mocks["sessions"]
+    ctrl.connect("Conn1")
+    ctrl.connect("Conn2")
+    changes = record_changes(sessions)
+
+    ctrl.shutdown()
+
+    assert sessions.connected_names() == []
+    assert {(change.name, change.reason) for change in changes} == {
+        ("Conn1", ConnectionChangeReason.SHUTDOWN),
+        ("Conn2", ConnectionChangeReason.SHUTDOWN),
+    }
+    assert sorted(call.args[0] for call in mocks["close"].call_args_list) == ["Conn1", "Conn2"]
+    with pytest.raises(RuntimeError):
+        ctrl.connect("Conn1")
 
 
 @pytest.mark.parametrize("operation", ["disconnect", "invalidate_configuration"])
-@pytest.mark.parametrize("active", [True, False])
-def test_invalidation_notifies_before_backend_close_for_every_connection(controller, operation, active):
+@pytest.mark.parametrize("connected", [True, False])
+def test_invalidation_notifies_before_backend_close_for_every_connection(controller, operation, connected):
     ctrl, mocks = controller
-    ctrl.connect("Conn1" if active else "Conn2")
+    ctrl.connect("Conn1" if connected else "Conn2")
     seen = []
     ctrl.on_connection_invalidated(lambda name: seen.append((name, mocks["close"].call_count)))
     getattr(ctrl, operation)("Conn1")
     assert seen == [("Conn1", 0)]
 
 
-def test_switching_active_connection_does_not_invalidate_properties(controller):
+def test_connecting_another_connection_does_not_invalidate_properties(controller):
     ctrl, _ = controller
     callback = MagicMock()
     ctrl.on_connection_invalidated(callback)
@@ -184,7 +237,7 @@ def test_connect_delegates_connection_state_to_the_owner(controller):
     ]
 
 
-def test_connecting_a_connected_non_active_connection_keeps_its_session(controller):
+def test_connecting_a_connected_connection_keeps_its_session(controller):
     ctrl, mocks = controller
     sessions = mocks["sessions"]
     ctrl.connect("Conn1")
@@ -195,9 +248,8 @@ def test_connecting_a_connected_non_active_connection_keeps_its_session(controll
     ctrl.connect("Conn1")
 
     mocks["load"].assert_called_once_with("Conn1", False)
-    assert ctrl.active_connection == "Conn1"
     assert sessions.is_current("Conn1", generation)
-    assert sessions.is_connected("Conn1")
+    assert sessions.connected_names() == ["Conn1", "Conn2"]
 
 
 @pytest.mark.parametrize(
@@ -232,7 +284,6 @@ def test_failed_connect_tears_down_the_owner_session(controller):
     with pytest.raises(ConnectionError, match="Login failed"):
         ctrl.connect("Conn1")
 
-    assert ctrl.active_connection == "Conn2"
     assert sessions.snapshot("Conn1").last_error == "Login failed"
     assert sessions.connected_names() == ["Conn2"]
     invalidated.assert_called_once_with("Conn1")
@@ -271,4 +322,4 @@ def test_disconnect_closes_backend_when_an_invalidation_subscriber_fails(control
 
     later.assert_called_once_with("Conn1")
     mocks["close"].assert_called_once_with("Conn1")
-    assert ctrl.active_connection is None
+    assert not mocks["sessions"].is_connected("Conn1")

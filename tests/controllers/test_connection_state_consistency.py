@@ -132,13 +132,14 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
     patch_editor_widgets(monkeypatch)
     cache = FakeSchemaCache()
     close_db = MagicMock()
+    sessions = ConnectionSessionService(
+        close_backend=close_db,
+        clear_schema=cache.clear_for,
+        cancel_scope=lambda _scope: 0,
+    )
     connections = ConnectionController(
         get_connection_names=lambda: CONNECTIONS,
-        sessions=ConnectionSessionService(
-            close_backend=close_db,
-            clear_schema=cache.clear_for,
-            cancel_scope=lambda _scope: 0,
-        ),
+        sessions=sessions,
     )
     tab_manager = EditorTabManager()
     editor_panel = EditorPanelController(
@@ -152,7 +153,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         parent=QWidget(),
     )
     editor_panel.bind_connection_provider(
-        get_active_connection=lambda: connections.active_connection,
+        is_connected=sessions.is_connected,
         get_connections=connections.get_connection_names,
     )
     editor_panel.widget().currentChanged.connect(editor_panel.on_current_tab_changed)
@@ -273,7 +274,6 @@ def test_reconnecting_restores_tab_state_and_metadata(workbench: Workbench) -> N
     assert workbench.autocomplete_objects(sales_tab)
 
 
-@pytest.mark.xfail(strict=True, reason="Associating a tab is runnable only for the active connection")
 def test_associating_tab_with_connected_connection_makes_it_runnable(workbench: Workbench) -> None:
     workbench.connect("Sales")
     workbench.connect("Finance")

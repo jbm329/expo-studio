@@ -558,13 +558,14 @@ def test_duckdb_edit_invalidates_backend_schema_and_stale_prefetch_via_workbench
     )
     token = cache._make_token("Duck file")
     base.execute_sql_safe("Duck file", "SELECT 1")
+    sessions = ConnectionSessionService(
+        close_backend=base.close_connection,
+        clear_schema=cache.clear_for,
+        cancel_scope=lambda _scope: 0,
+    )
     controller = ConnectionController(
         get_connection_names=lambda: read_connections().keys(),
-        sessions=ConnectionSessionService(
-            close_backend=base.close_connection,
-            clear_schema=cache.clear_for,
-            cancel_scope=lambda _scope: 0,
-        ),
+        sessions=sessions,
     )
     controller.bind_schema_loader(lambda name, refresh: None)
     controller.connect("Duck file")
@@ -584,7 +585,7 @@ def test_duckdb_edit_invalidates_backend_schema_and_stale_prefetch_via_workbench
     editor.db_edit.setText(str(second))
     editor.test_connection()
     dialogs.info.assert_called_once()
-    assert controller.active_connection is None
+    assert not sessions.is_connected("Duck file")
     assert cache.get_cache_for("Duck file") is None
     workbench.editor_panel.invalidate_connection_metadata.assert_called_once_with("Duck file")
     cfg = base._get_service_with_config("Duck file")[1]
