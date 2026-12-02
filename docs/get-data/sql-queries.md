@@ -25,7 +25,12 @@ connection before it can run. For editor controls and result-tab behavior, see
 When you disconnect a connection, every editor tab associated with it shows
 **(disconnected)** in its title and stops suggesting that connection's tables
 and columns. Connect again to restore the tabs and their suggestions. Tabs for
-other connections are not affected.
+other connections are not affected. Several connections can be connected at
+the same time, and a tab associated with any connected connection can run
+queries; a tab associated with a disconnected connection shows
+**(disconnected)** until you connect it. While its connection is disconnected,
+the tab cannot run queries or use **Update schema**; connect it from the
+**Database connections** panel first.
 
 While you edit a query, the SQL editor highlights its syntax and lints the
 text. With a database connection associated with the tab, syntax highlighting

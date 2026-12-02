@@ -14,6 +14,7 @@ from expo_jbm329.app.settings.config_store import read_connections
 from expo_jbm329.db.base import close_connection
 from expo_jbm329.gui.custom_tab_bar import CustomTabBar
 from expo_jbm329.gui.gui_utils import ui_invoke
+from expo_jbm329.services.connection_session_service import ConnectionSessionService
 from expo_jbm329.services.file_job_service import FileJobService
 from expo_jbm329.services.schema_model import build_schema_dict
 from expo_jbm329.utils.dialog_state import DialogState
@@ -56,9 +57,10 @@ def wire_connection_state(
 ) -> None:
     """Keep editor tabs and schema tree nodes in sync with connection changes.
 
-    Every disconnect and every invalidation after a connection edit marks that
-    connection's editor tabs disconnected and resets its schema tree node, whether
-    or not it is the active connection.
+    Every connect re-enables that connection's editor tabs and ensures one
+    exists. Every teardown (disconnect, failed connect, configuration change,
+    removal and shutdown) marks the connection's editor tabs disconnected and
+    resets its schema tree node. Other connections are not affected.
 
     Args:
         connections: Controller that emits connection changes.
@@ -67,15 +69,12 @@ def wire_connection_state(
         schema: Controller that renders the schema tree.
     """
 
-    def on_active_connection_changed(previous: str | None, current: str | None) -> None:
-        editor_tab_manager.on_active_connection_changed(previous=previous, current=current)
-
-        if current:
-            editor_panel.ensure_tab_for_connection(current)
-
+    def on_connection_connected(name: str) -> None:
+        editor_tab_manager.on_connection_reconnected(name)
+        editor_panel.ensure_tab_for_connection(name)
         editor_panel.on_tab_state_changed()
 
-    connections.on_active_connection_changed(on_active_connection_changed)
+    connections.on_connection_connected(on_connection_connected)
     connections.on_connection_invalidated(editor_panel.invalidate_connection_metadata)
     connections.on_connection_invalidated(schema.reset_connection_node)
 
@@ -283,7 +282,14 @@ class WorkbenchServices:
         # ============================================================
         # EDITOR PANEL
         # ============================================================
-        editor_tab_manager = EditorTabManager()
+        # Created before the editor tabs, which derive their state from it.
+        connection_sessions = ConnectionSessionService(
+            close_backend=close_connection,
+            clear_schema=app.schema_cache.clear_for,
+            cancel_scope=app.job_mgr.cancel_scope,
+            logger=app.log_service,
+        )
+        editor_tab_manager = EditorTabManager(is_connected=connection_sessions.is_connected)
 
         def get_connection_engine(connection_name: str) -> str | None:
             """Return configured database engine key for a connection."""
@@ -417,13 +423,11 @@ class WorkbenchServices:
         # ============================================================
         connections = ConnectionController(
             get_connection_names=lambda: read_connections().keys(),
-            clear_schema_cache=app.schema_cache.clear_for,
-            close_db_connection=close_connection,
+            sessions=connection_sessions,
             logger=app.log_ui,
         )
 
         editor_panel.bind_connection_provider(
-            get_active_connection=lambda: connections.active_connection,
             get_connections=connections.get_connection_names,
         )
 
@@ -455,7 +459,8 @@ class WorkbenchServices:
             icon_service=icon_service,
             connect_connection=connections.connect,
             disconnect_connection=connections.disconnect,
-            get_current_connection=editor_tab_manager.get_connection_for_active_tab,
+            # Refresh must not reopen a connection the user disconnected.
+            get_current_connection=editor_tab_manager.get_runnable_connection_for_active_tab,
             restore_baseline_status=ui.restore_status,
             dialogs=app.dialogs,
             open_object_properties=object_properties.open,
@@ -496,6 +501,7 @@ class WorkbenchServices:
             set_status=ui.set_status,
             get_sql=lambda use_sel: editor_panel.get_active_sql(use_selection=use_sel),
             get_current_connection=editor_tab_manager.get_connection_for_active_tab,
+            can_execute_sql=editor_tab_manager.can_execute_sql,
             dialogs=app.dialogs,
             logger=app.log_service,
         )

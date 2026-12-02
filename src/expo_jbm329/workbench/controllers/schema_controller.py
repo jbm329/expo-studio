@@ -823,7 +823,7 @@ class SchemaController:
             ValueError,
         ):
             # Error already reported via dialog in load_schema_tree
-            # and state reverted in ConnectionController.connect.
+            # and the session torn down by the connection owner.
             # We catch it here to prevent the UI from crashing.
             self._logger.debug("SchemaController: connect request failed (safely handled)")
 

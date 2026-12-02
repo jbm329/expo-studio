@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pandas as pd
+import pytest
 
 from expo_jbm329.db.core.models import SqlError, SqlResult
 from expo_jbm329.workbench.controllers.query_controller import QueryController
@@ -76,7 +77,7 @@ class DummyDialogs:
         self.critical = MagicMock()
 
 
-def make_qc(sql_text: str | None = "SELECT 1", conn_name: str | None = "TestConn"):
+def make_qc(sql_text: str | None = "SELECT 1", conn_name: str | None = "TestConn", can_run: bool = True):
     parent = SimpleNamespace(last_df=None)
     async_ops = DummyAsyncOps()
     results = DummyResults()
@@ -90,6 +91,7 @@ def make_qc(sql_text: str | None = "SELECT 1", conn_name: str | None = "TestConn
         set_status=lambda msg, timeout: status_messages.append((msg, timeout)),
         get_sql=lambda use_sel: sql_text,
         get_current_connection=lambda: conn_name,
+        can_execute_sql=lambda: can_run,
         dialogs=dialogs,
     )
     return qc, parent, async_ops, results, status_messages, dialogs
@@ -137,6 +139,26 @@ def test_run_sql_missing_connection_shows_info():
     qc, _, async_ops, _, _, dialogs = make_qc(sql_text="SELECT 1", conn_name=None)
 
     qc.run_full()
+
+    assert async_ops.last_call is None
+    dialogs.info.assert_called_once()
+
+
+@pytest.mark.parametrize("run", ["run_full", "run_top10"])
+def test_run_sql_for_disconnected_connection_is_blocked(run):
+    qc, _, async_ops, results, _, dialogs = make_qc(sql_text="SELECT 1", conn_name="TestConn", can_run=False)
+
+    getattr(qc, run)()
+
+    assert async_ops.last_call is None
+    assert results.created == []
+    dialogs.info.assert_called_once()
+
+
+def test_run_selection_for_disconnected_connection_is_blocked():
+    qc, _, async_ops, _, _, dialogs = make_qc(sql_text="SELECT 1", conn_name="TestConn", can_run=False)
+
+    qc.run_selection(top_n=None)
 
     assert async_ops.last_call is None
     dialogs.info.assert_called_once()

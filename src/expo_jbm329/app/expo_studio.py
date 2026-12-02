@@ -732,6 +732,8 @@ class ExpoStudio(QMainWindow):
         """Perform final shutdown cleanup and close the window."""
         try:
             if self.workbench_services is not None:
+                # Owner teardown first, so subscribers see every connection disconnect.
+                self.workbench_services.connections.shutdown()
                 self.workbench_services.schema.schema_mgr.clear_all()
 
             close_all_connections()

@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import QTabWidget, QTreeWidgetItem, QWidget
 
 from expo_jbm329.db.dialects.sqlite import SqliteDialect
 from expo_jbm329.gui.widgets.schema_tree_widget import SchemaTreeWidget
+from expo_jbm329.services.connection_session_service import ConnectionSessionService
 from expo_jbm329.services.schema_cache import SchemaCacheEntry
 from expo_jbm329.services.schema_model import build_schema_dict
 from expo_jbm329.workbench.controllers import schema_controller
@@ -131,12 +132,16 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
     patch_editor_widgets(monkeypatch)
     cache = FakeSchemaCache()
     close_db = MagicMock()
+    sessions = ConnectionSessionService(
+        close_backend=close_db,
+        clear_schema=cache.clear_for,
+        cancel_scope=lambda _scope: 0,
+    )
     connections = ConnectionController(
         get_connection_names=lambda: CONNECTIONS,
-        clear_schema_cache=cache.clear_for,
-        close_db_connection=close_db,
+        sessions=sessions,
     )
-    tab_manager = EditorTabManager()
+    tab_manager = EditorTabManager(is_connected=sessions.is_connected)
     editor_panel = EditorPanelController(
         tab_manager=tab_manager,
         tab_widget=QTabWidget(),
@@ -148,7 +153,6 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         parent=QWidget(),
     )
     editor_panel.bind_connection_provider(
-        get_active_connection=lambda: connections.active_connection,
         get_connections=connections.get_connection_names,
     )
     editor_panel.widget().currentChanged.connect(editor_panel.on_current_tab_changed)
@@ -167,7 +171,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         icon_service=QIconService(),
         connect_connection=connections.connect,
         disconnect_connection=connections.disconnect,
-        get_current_connection=tab_manager.get_connection_for_active_tab,
+        get_current_connection=tab_manager.get_runnable_connection_for_active_tab,
         restore_baseline_status=lambda: None,
         dialogs=SimpleNamespace(critical=MagicMock()),
         resolve_dialect=lambda _connection: SqliteDialect(),
@@ -269,7 +273,6 @@ def test_reconnecting_restores_tab_state_and_metadata(workbench: Workbench) -> N
     assert workbench.autocomplete_objects(sales_tab)
 
 
-@pytest.mark.xfail(strict=True, reason="Associating a tab is runnable only for the active connection")
 def test_associating_tab_with_connected_connection_makes_it_runnable(workbench: Workbench) -> None:
     workbench.connect("Sales")
     workbench.connect("Finance")
@@ -280,7 +283,47 @@ def test_associating_tab_with_connected_connection_makes_it_runnable(workbench: 
     assert tab.state == EditorTabState.BOUND
 
 
-@pytest.mark.xfail(strict=True, reason="Duplicating a disconnected tab creates a runnable tab")
+def test_associating_tab_with_disconnected_connection_marks_it_disconnected(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    tab = workbench.editor_panel.create_tab()
+
+    workbench.editor_panel.bind_tab_to_connection(tab.tab_id, "Finance")
+
+    assert tab.state == EditorTabState.DISCONNECTED
+    assert "(disconnected)" in workbench.tab_manager.build_tab_title(tab)
+
+
+def test_run_state_follows_the_active_tab_connection(workbench: Workbench) -> None:
+    run_states: list[bool] = []
+    # Mirrors ExpoStudio, which enables the toolbar Run actions from this callback.
+    workbench.editor_panel.on_active_tab_changed(lambda: run_states.append(workbench.editor_panel.can_execute_sql()))
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+    workbench.activate("Sales")
+    assert run_states[-1] is True
+
+    workbench.disconnect("Sales")
+    assert run_states[-1] is False
+
+    workbench.activate("Finance")
+    assert run_states[-1] is True
+
+    workbench.activate("Sales")
+    workbench.connect("Sales")
+    assert run_states[-1] is True
+
+
+def test_refresh_does_not_reconnect_a_disconnected_tab(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.activate("Sales")
+    workbench.disconnect("Sales")
+
+    workbench.schema.refresh_current_schema()
+
+    assert not workbench.is_connected("Sales")
+    assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.DISCONNECTED]
+
+
 def test_duplicating_disconnected_tab_keeps_it_disconnected(workbench: Workbench) -> None:
     workbench.connect("Sales")
     (original,) = workbench.tabs_for("Sales")

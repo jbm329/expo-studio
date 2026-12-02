@@ -21,7 +21,7 @@ from PyQt6.QtCore import QT_TR_NOOP
 from expo_jbm329.utils.i18n_utils import translate, translate_fmt
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
 
 class EditorTabState(Enum):
@@ -87,6 +87,7 @@ class EditorTabManager:
 
     __slots__ = (
         "_active_tab_id",
+        "_is_connected",
         "_logger",
         "_query_counter",
         "_tabs",
@@ -95,9 +96,18 @@ class EditorTabManager:
     def __init__(
         self,
         logger: logging.Logger | None = None,
+        *,
+        is_connected: Callable[[str], bool],
     ) -> None:
-        """Initialize an empty EditorTabManager."""
+        """Initialize an empty EditorTabManager.
+
+        Args:
+            logger: Optional logger instance.
+            is_connected: Returns whether a connection is connected, as reported
+                by the connection session owner.
+        """
         self._logger = logger if logger is not None else logging.getLogger("applogger.ui")
+        self._is_connected = is_connected
         self._tabs: dict[str, EditorTab] = {}
         self._active_tab_id: str | None = None
         self._query_counter: int = 0
@@ -115,7 +125,8 @@ class EditorTabManager:
         """Create a new editor tab.
 
         Args:
-            connection_name: Optional database connection to bind immediately.
+            connection_name: Optional database connection to associate. The tab is
+                runnable only while that connection is connected.
             base_title: Optional base title for the tab. If not provided, a default title will be generated.
 
         Returns:
@@ -129,13 +140,11 @@ class EditorTabManager:
             self._query_counter += 1
             title = f"{self._tr(self.TR_QUERY_BASE_NAME)} {self._query_counter}"
 
-        state = EditorTabState.BOUND if connection_name else EditorTabState.UNBOUND
-
         tab = EditorTab(
             tab_id=tab_id,
             base_title=title,
             connection_name=connection_name,
-            state=state,
+            state=self._state_for_connection(connection_name),
             last_used_connection=connection_name,
         )
 
@@ -293,6 +302,9 @@ class EditorTabManager:
     def bind_tab_to_connection(self, tab_id: str, connection_name: str) -> None:
         """Bind an existing tab to a database connection.
 
+        The tab is BOUND when the connection is connected and DISCONNECTED
+        otherwise.
+
         Args:
             tab_id: Identifier of the tab.
             connection_name: Name of the database connection.
@@ -307,6 +319,23 @@ class EditorTabManager:
 
         tab.connection_name = connection_name
         tab.last_used_connection = connection_name
+        tab.state = self._state_for_connection(connection_name)
+
+    def _state_for_connection(self, connection_name: str | None) -> EditorTabState:
+        """Return the tab state for a tab associated with a connection.
+
+        Args:
+            connection_name: Associated connection name, or None for no connection.
+
+        Returns:
+            UNBOUND without a connection, BOUND for a connected connection and
+            DISCONNECTED otherwise.
+        """
+        if not connection_name:
+            return EditorTabState.UNBOUND
+        if self._is_connected(connection_name):
+            return EditorTabState.BOUND
+        return EditorTabState.DISCONNECTED
 
     def unbind_tab(self, tab_id: str) -> None:
         """Remove the connection binding from a tab.
@@ -364,18 +393,6 @@ class EditorTabManager:
                 affected,
             )
 
-    def on_active_connection_changed(self, *, previous: str | None, current: str | None) -> None:
-        """Handle active connection changes."""
-        if current:
-            # Reconnect existing tabs
-            self.on_connection_reconnected(current)
-
-            # If no tab exists for this connection, create policy decision elsewhere
-            return
-
-        if previous:
-            self.on_connection_disconnected(previous)
-
     def mark_dirty(self, tab_id: str) -> None:
         """Mark a tab as dirty if it is not already."""
         tab = self._tabs.get(tab_id)
@@ -424,6 +441,17 @@ class EditorTabManager:
         """Return the connection name for the active tab, if any."""
         tab = self.get_active_tab()
         if not tab:
+            return None
+        return tab.connection_name
+
+    def get_runnable_connection_for_active_tab(self) -> str | None:
+        """Return the active tab's connection only while that connection is connected.
+
+        Returns:
+            The connection name for a runnable (BOUND) active tab, otherwise None.
+        """
+        tab = self.get_active_tab()
+        if tab is None or tab.state != EditorTabState.BOUND:
             return None
         return tab.connection_name
 
