@@ -18,7 +18,7 @@ from expo_jbm329.gui.dialogs.workflows.file.file_dialog_service import FileDialo
 from expo_jbm329.i18n.language import Language
 from expo_jbm329.services.schema_cache import SchemaCacheEntry, SchemaCacheManager
 from expo_jbm329.workbench.controllers.connection_controller import ConnectionController
-from expo_jbm329.workbench.workbench_services import WorkbenchServices
+from expo_jbm329.workbench.workbench_services import WorkbenchServices, wire_connection_state
 
 
 def make_editor() -> ConnectionEditor:
@@ -567,6 +567,12 @@ def test_duckdb_edit_invalidates_backend_schema_and_stale_prefetch_via_workbench
     workbench = WorkbenchServices.__new__(WorkbenchServices)
     workbench.connections = controller
     workbench.editor_panel = MagicMock()
+    wire_connection_state(
+        connections=controller,
+        editor_tab_manager=MagicMock(),
+        editor_panel=workbench.editor_panel,
+        schema=MagicMock(),
+    )
     editor._invalidate_connection = workbench.invalidate_connection_configuration
     second = tmp_path / "next.duckdb"
     with duckdb.connect(str(second)) as connection:

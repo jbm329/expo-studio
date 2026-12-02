@@ -1,8 +1,8 @@
 """Connection state shared by the schema browser and the SQL editor tabs.
 
-The harness wires the real connection, schema and editor controllers the same way
-``WorkbenchServices.build`` does. Strict xfail markers document known inconsistencies;
-the change that fixes an inconsistency removes its marker.
+The harness wires the real connection, schema and editor controllers through
+``wire_connection_state``, like ``WorkbenchServices.build``. Strict xfail markers
+document known inconsistencies; the change that fixes an inconsistency removes its marker.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from expo_jbm329.workbench.controllers.connection_controller import ConnectionCo
 from expo_jbm329.workbench.controllers.editor_panel_controller import EditorPanelController
 from expo_jbm329.workbench.controllers.editor_tab_manager import EditorTab, EditorTabManager, EditorTabState
 from expo_jbm329.workbench.controllers.schema_controller import SchemaController
+from expo_jbm329.workbench.workbench_services import wire_connection_state
 from tests.controllers.test_editor_panel_controller import (
     DummyDialogService,
     DummyIconService,
@@ -105,6 +106,16 @@ class Workbench:
     def tabs_for(self, name: str) -> list[EditorTab]:
         return [tab for tab in self.tab_manager.iter_tabs() if tab.connection_name == name]
 
+    def activate(self, connection: str) -> None:
+        (tab,) = self.tabs_for(connection)
+        widget = self.editor_panel._widgets[tab.tab_id]
+        # Call the slot directly: currentChanged is not emitted when the widget is already current.
+        self.editor_panel.on_current_tab_changed(self.editor_panel.widget().indexOf(widget))
+        assert self.tab_manager.get_active_tab() is tab
+
+    def autocomplete_objects(self, tab: EditorTab) -> list[str]:
+        return list(self.editor_panel._widgets[tab.tab_id].get_autocomplete_engine().get_all_objects())
+
     def object_item(self, connection: str, group_index: int, object_index: int) -> QTreeWidgetItem:
         database = self.node(connection).child(0)
         assert database is not None
@@ -140,14 +151,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         get_active_connection=lambda: connections.active_connection,
         get_connections=connections.get_connection_names,
     )
-
-    def on_active_connection_changed(previous: str | None, current: str | None) -> None:
-        tab_manager.on_active_connection_changed(previous=previous, current=current)
-        if current:
-            editor_panel.ensure_tab_for_connection(current)
-        editor_panel.on_tab_state_changed()
-
-    connections.on_active_connection_changed(on_active_connection_changed)
+    editor_panel.widget().currentChanged.connect(editor_panel.on_current_tab_changed)
     editor_panel.on_active_tab_changed(editor_panel.update_autocomplete_for_active_tab)
 
     tree = SchemaTreeWidget()
@@ -169,7 +173,12 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         resolve_dialect=lambda _connection: SqliteDialect(),
     )
     connections.bind_schema_loader(schema.load_schema_tree)
-    connections.on_connection_invalidated(schema.reset_connection_node)
+    wire_connection_state(
+        connections=connections,
+        editor_tab_manager=tab_manager,
+        editor_panel=editor_panel,
+        schema=schema,
+    )
     schema.refresh_connections(connections.get_connection_names())
     return Workbench(connections, schema, editor_panel, tab_manager, tree, close_db)
 
@@ -232,15 +241,32 @@ def test_reset_connection_node_is_repeatable_and_ignores_unknown_names(workbench
     assert workbench.node("Sales").data(0, Qt.ItemDataRole.UserRole)["connected"] is False
 
 
-@pytest.mark.xfail(strict=True, reason="Only the active connection updates editor tabs on disconnect")
-def test_disconnecting_non_active_connection_marks_its_tabs_disconnected(workbench: Workbench) -> None:
+@pytest.mark.parametrize("active_tab", ["Sales", "Finance"])
+def test_disconnecting_non_active_connection_marks_its_tabs_disconnected(workbench: Workbench, active_tab: str) -> None:
     workbench.connect("Sales")
     workbench.connect("Finance")
+    (sales_tab,) = workbench.tabs_for("Sales")
+    workbench.activate(active_tab)
+    assert workbench.autocomplete_objects(sales_tab)
 
     workbench.disconnect("Sales")
 
-    assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.DISCONNECTED]
+    assert sales_tab.state == EditorTabState.DISCONNECTED
+    assert workbench.autocomplete_objects(sales_tab) == []
     assert [tab.state for tab in workbench.tabs_for("Finance")] == [EditorTabState.BOUND]
+
+
+def test_reconnecting_restores_tab_state_and_metadata(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+    (sales_tab,) = workbench.tabs_for("Sales")
+    workbench.activate("Sales")
+    workbench.disconnect("Sales")
+
+    workbench.connect("Sales")
+
+    assert sales_tab.state == EditorTabState.BOUND
+    assert workbench.autocomplete_objects(sales_tab)
 
 
 @pytest.mark.xfail(strict=True, reason="Associating a tab is runnable only for the active connection")
