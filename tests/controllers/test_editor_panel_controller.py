@@ -63,6 +63,7 @@ class DummyEditorWidget(QWidget):
             suppress_change=lambda: None,
             set_on_change=lambda cb: None,
             resume_change=lambda: None,
+            insert_sql=self.set_sql_text,
         )
         self._sql = ""
         self._highlighter = None
@@ -107,8 +108,8 @@ class DummyEditorWidget(QWidget):
         return self._autocomplete
 
 
-@pytest.fixture
-def controller(monkeypatch):
+def patch_editor_widgets(monkeypatch):
+    """Replace the Qt editor widgets created per tab with lightweight test doubles."""
     monkeypatch.setattr(
         "expo_jbm329.workbench.controllers.editor_panel_controller.EditorWidget",
         DummyEditorWidget,
@@ -137,6 +138,11 @@ def controller(monkeypatch):
         "expo_jbm329.workbench.controllers.editor_panel_controller.EditorTabContextMenu",
         lambda **kwargs: SimpleNamespace(),
     )
+
+
+@pytest.fixture
+def controller(monkeypatch):
+    patch_editor_widgets(monkeypatch)
     tab_manager = EditorTabManager()
     tab_widget = QTabWidget()
     parent = QWidget()
