@@ -1,0 +1,313 @@
+"""Connection state shared by the schema browser and the SQL editor tabs.
+
+The harness wires the real connection, schema and editor controllers through
+``wire_connection_state``, like ``WorkbenchServices.build``. Strict xfail markers
+document known inconsistencies; the change that fixes an inconsistency removes its marker.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import QTabWidget, QTreeWidgetItem, QWidget
+
+from expo_jbm329.db.dialects.sqlite import SqliteDialect
+from expo_jbm329.gui.widgets.schema_tree_widget import SchemaTreeWidget
+from expo_jbm329.services.schema_cache import SchemaCacheEntry
+from expo_jbm329.services.schema_model import build_schema_dict
+from expo_jbm329.workbench.controllers import schema_controller
+from expo_jbm329.workbench.controllers.connection_controller import ConnectionController
+from expo_jbm329.workbench.controllers.editor_panel_controller import EditorPanelController
+from expo_jbm329.workbench.controllers.editor_tab_manager import EditorTab, EditorTabManager, EditorTabState
+from expo_jbm329.workbench.controllers.schema_controller import SchemaController
+from expo_jbm329.workbench.workbench_services import wire_connection_state
+from tests.controllers.test_editor_panel_controller import (
+    DummyDialogService,
+    DummyIconService,
+    DummyThemeService,
+    patch_editor_widgets,
+)
+
+CONNECTIONS = ["Sales", "Finance", "Archive"]
+
+
+class FakeSchemaCache:
+    """In-memory replacement for SchemaCacheManager, keyed by connection name."""
+
+    def __init__(self) -> None:
+        self.entries: dict[str, SchemaCacheEntry] = {}
+        self.progress_cb = None
+
+    def load_schema(self, conn: str, force_refresh: bool = False, corr_id: str | None = None) -> SchemaCacheEntry:
+        entry = SchemaCacheEntry(
+            db_name=f"{conn}DB",
+            tables=[{"schema": "main", "name": "orders"}],
+            views=[{"schema": "main", "name": "recent_orders"}],
+            columns={("main", "orders"): [{"COLUMN_NAME": "id", "DATA_TYPE": "INTEGER", "IS_NULLABLE": "NO"}]},
+        )
+        self.entries[conn] = entry
+        return entry
+
+    def prefetch_columns_async(self, conn: str, corr_id: str | None = None) -> None:
+        return None
+
+    def get_cache_for(self, conn: str) -> SchemaCacheEntry | None:
+        return self.entries.get(conn)
+
+    def clear_for(self, conn: str) -> None:
+        self.entries.pop(conn, None)
+
+    def set_job_runner(self, runner: object) -> None:
+        return None
+
+
+class QIconService:
+    def get(self, icon_id: str) -> QIcon:
+        return QIcon()
+
+
+@dataclass
+class Workbench:
+    connections: ConnectionController
+    schema: SchemaController
+    editor_panel: EditorPanelController
+    tab_manager: EditorTabManager
+    tree: SchemaTreeWidget
+    close_db: MagicMock
+
+    def node(self, name: str) -> QTreeWidgetItem:
+        for index in range(self.tree.topLevelItemCount()):
+            item = self.tree.topLevelItem(index)
+            if item is not None and item.text(0) == name:
+                return item
+        msg = f"No connection node named {name}"
+        raise AssertionError(msg)
+
+    def node_names(self) -> list[str]:
+        items = [self.tree.topLevelItem(index) for index in range(self.tree.topLevelItemCount())]
+        return [item.text(0) for item in items if item is not None]
+
+    def is_connected(self, name: str) -> bool:
+        node = self.node(name)
+        meta = node.data(0, Qt.ItemDataRole.UserRole)
+        return bool(meta["connected"]) and node.childCount() > 0
+
+    def connect(self, name: str) -> None:
+        self.schema._on_connect_requested(self.node(name))
+
+    def disconnect(self, name: str) -> None:
+        self.schema._on_disconnect_requested(self.node(name))
+
+    def tabs_for(self, name: str) -> list[EditorTab]:
+        return [tab for tab in self.tab_manager.iter_tabs() if tab.connection_name == name]
+
+    def activate(self, connection: str) -> None:
+        (tab,) = self.tabs_for(connection)
+        widget = self.editor_panel._widgets[tab.tab_id]
+        # Call the slot directly: currentChanged is not emitted when the widget is already current.
+        self.editor_panel.on_current_tab_changed(self.editor_panel.widget().indexOf(widget))
+        assert self.tab_manager.get_active_tab() is tab
+
+    def autocomplete_objects(self, tab: EditorTab) -> list[str]:
+        return list(self.editor_panel._widgets[tab.tab_id].get_autocomplete_engine().get_all_objects())
+
+    def object_item(self, connection: str, group_index: int, object_index: int) -> QTreeWidgetItem:
+        database = self.node(connection).child(0)
+        assert database is not None
+        group = database.child(group_index)
+        assert group is not None
+        item = group.child(object_index)
+        assert item is not None
+        return item
+
+
+@pytest.fixture
+def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
+    patch_editor_widgets(monkeypatch)
+    cache = FakeSchemaCache()
+    close_db = MagicMock()
+    connections = ConnectionController(
+        get_connection_names=lambda: CONNECTIONS,
+        clear_schema_cache=cache.clear_for,
+        close_db_connection=close_db,
+    )
+    tab_manager = EditorTabManager()
+    editor_panel = EditorPanelController(
+        tab_manager=tab_manager,
+        tab_widget=QTabWidget(),
+        icon_service=DummyIconService(),
+        highlighter_theme_service=DummyThemeService(),
+        get_cache_for=cache.get_cache_for,
+        build_schema_dict=build_schema_dict,
+        dialogs=DummyDialogService(),
+        parent=QWidget(),
+    )
+    editor_panel.bind_connection_provider(
+        get_active_connection=lambda: connections.active_connection,
+        get_connections=connections.get_connection_names,
+    )
+    editor_panel.widget().currentChanged.connect(editor_panel.on_current_tab_changed)
+    editor_panel.on_active_tab_changed(editor_panel.update_autocomplete_for_active_tab)
+
+    tree = SchemaTreeWidget()
+    schema = SchemaController(
+        parent_widget=QWidget(),
+        tree_widget=tree,
+        schema_mgr=cache,
+        async_ops=SimpleNamespace(run_operation=MagicMock()),
+        job_mgr=SimpleNamespace(cancel_scope=MagicMock()),
+        create_tab_for_connection=editor_panel.create_and_activate_tab,
+        insert_sql_into_tab=editor_panel.insert_sql_into_tab,
+        set_status=lambda _message, _timeout: None,
+        icon_service=QIconService(),
+        connect_connection=connections.connect,
+        disconnect_connection=connections.disconnect,
+        get_current_connection=tab_manager.get_connection_for_active_tab,
+        restore_baseline_status=lambda: None,
+        dialogs=SimpleNamespace(critical=MagicMock()),
+        resolve_dialect=lambda _connection: SqliteDialect(),
+    )
+    connections.bind_schema_loader(schema.load_schema_tree)
+    wire_connection_state(
+        connections=connections,
+        editor_tab_manager=tab_manager,
+        editor_panel=editor_panel,
+        schema=schema,
+    )
+    schema.refresh_connections(connections.get_connection_names())
+    return Workbench(connections, schema, editor_panel, tab_manager, tree, close_db)
+
+
+def test_connecting_several_connections_keeps_each_connected(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+
+    assert workbench.is_connected("Sales")
+    assert workbench.is_connected("Finance")
+    assert [tab.state for tab in workbench.tabs_for("Finance")] == [EditorTabState.BOUND]
+
+
+@pytest.mark.parametrize(
+    "names",
+    [[*CONNECTIONS, "New"], ["Sales", "Archive"], ["Archive", "Sales", "Finance"]],
+    ids=["add", "delete-other", "reorder"],
+)
+def test_connection_list_refresh_keeps_connected_nodes(workbench: Workbench, names: list[str]) -> None:
+    workbench.connect("Sales")
+    workbench.node("Sales").setExpanded(True)
+
+    workbench.schema.refresh_connections(names)
+
+    assert workbench.node_names() == names
+    assert workbench.is_connected("Sales")
+    assert workbench.node("Sales").isExpanded()
+    assert not any(workbench.is_connected(name) for name in names if name != "Sales")
+
+
+def test_connect_after_connection_list_refresh_shows_schema(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.schema.refresh_connections(CONNECTIONS)
+
+    workbench.connect("Sales")
+
+    assert workbench.is_connected("Sales")
+
+
+def test_editing_connection_resets_only_that_node(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+
+    workbench.connections.invalidate_configuration("Finance")
+    workbench.schema.refresh_connections(CONNECTIONS)
+
+    assert not workbench.is_connected("Finance")
+    assert workbench.is_connected("Sales")
+
+
+def test_reset_connection_node_is_repeatable_and_ignores_unknown_names(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+
+    workbench.schema.reset_connection_node("Sales")
+    workbench.schema.reset_connection_node("Sales")
+    workbench.schema.reset_connection_node("Missing")
+
+    assert workbench.node_names() == CONNECTIONS
+    assert workbench.node("Sales").childCount() == 0
+    assert workbench.node("Sales").data(0, Qt.ItemDataRole.UserRole)["connected"] is False
+
+
+@pytest.mark.parametrize("active_tab", ["Sales", "Finance"])
+def test_disconnecting_non_active_connection_marks_its_tabs_disconnected(workbench: Workbench, active_tab: str) -> None:
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+    (sales_tab,) = workbench.tabs_for("Sales")
+    workbench.activate(active_tab)
+    assert workbench.autocomplete_objects(sales_tab)
+
+    workbench.disconnect("Sales")
+
+    assert sales_tab.state == EditorTabState.DISCONNECTED
+    assert workbench.autocomplete_objects(sales_tab) == []
+    assert [tab.state for tab in workbench.tabs_for("Finance")] == [EditorTabState.BOUND]
+
+
+def test_reconnecting_restores_tab_state_and_metadata(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+    (sales_tab,) = workbench.tabs_for("Sales")
+    workbench.activate("Sales")
+    workbench.disconnect("Sales")
+
+    workbench.connect("Sales")
+
+    assert sales_tab.state == EditorTabState.BOUND
+    assert workbench.autocomplete_objects(sales_tab)
+
+
+@pytest.mark.xfail(strict=True, reason="Associating a tab is runnable only for the active connection")
+def test_associating_tab_with_connected_connection_makes_it_runnable(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+    tab = workbench.editor_panel.create_tab()
+
+    workbench.editor_panel.bind_tab_to_connection(tab.tab_id, "Sales")
+
+    assert tab.state == EditorTabState.BOUND
+
+
+@pytest.mark.xfail(strict=True, reason="Duplicating a disconnected tab creates a runnable tab")
+def test_duplicating_disconnected_tab_keeps_it_disconnected(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    (original,) = workbench.tabs_for("Sales")
+    workbench.editor_panel.insert_sql_into_tab(original, "SELECT 1")
+    workbench.disconnect("Sales")
+    assert original.state == EditorTabState.DISCONNECTED
+
+    workbench.editor_panel.duplicate_tab(original.tab_id)
+
+    duplicate = workbench.tab_manager.get_active_tab()
+    assert duplicate is not None
+    assert duplicate.tab_id != original.tab_id
+    assert duplicate.state == EditorTabState.DISCONNECTED
+
+
+@pytest.mark.xfail(strict=True, reason="A failed column lookup disconnects the whole connection")
+def test_failed_column_lookup_keeps_connection_open(workbench: Workbench, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail_list_columns(_connection: str, _schema: str, _table: str) -> list[dict[str, str]]:
+        msg = "no such table: main.orders"
+        raise RuntimeError(msg)
+
+    monkeypatch.setattr(schema_controller, "list_columns", fail_list_columns)
+    workbench.connect("Sales")
+    view_item = workbench.object_item("Sales", group_index=1, object_index=0)
+
+    workbench.schema._on_item_expanded(view_item)
+
+    workbench.close_db.assert_not_called()
+    assert workbench.is_connected("Sales")
+    assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.BOUND]

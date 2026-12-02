@@ -884,7 +884,9 @@ class EditorPanelController(QWidget):
         if lint_controller is not None:
             lint_controller.set_dialect(dialect)
 
-        entry = self._get_cache_for(tab.connection_name)
+        # Disconnect notifies subscribers before the schema cache is cleared, so a
+        # disconnected tab must not reload metadata from that cache.
+        entry = None if tab.state == EditorTabState.DISCONNECTED else self._get_cache_for(tab.connection_name)
         if not entry:
             engine.set_schema({})
             if lint_controller is not None:

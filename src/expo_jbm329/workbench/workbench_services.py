@@ -47,6 +47,39 @@ if TYPE_CHECKING:
     from expo_jbm329.workbench.ui_refs import WorkbenchUIRefs
 
 
+def wire_connection_state(
+    *,
+    connections: ConnectionController,
+    editor_tab_manager: EditorTabManager,
+    editor_panel: EditorPanelController,
+    schema: SchemaController,
+) -> None:
+    """Keep editor tabs and schema tree nodes in sync with connection changes.
+
+    Every disconnect and every invalidation after a connection edit marks that
+    connection's editor tabs disconnected and resets its schema tree node, whether
+    or not it is the active connection.
+
+    Args:
+        connections: Controller that emits connection changes.
+        editor_tab_manager: Owner of editor tab connection state.
+        editor_panel: Controller that renders editor tabs.
+        schema: Controller that renders the schema tree.
+    """
+
+    def on_active_connection_changed(previous: str | None, current: str | None) -> None:
+        editor_tab_manager.on_active_connection_changed(previous=previous, current=current)
+
+        if current:
+            editor_panel.ensure_tab_for_connection(current)
+
+        editor_panel.on_tab_state_changed()
+
+    connections.on_active_connection_changed(on_active_connection_changed)
+    connections.on_connection_invalidated(editor_panel.invalidate_connection_metadata)
+    connections.on_connection_invalidated(schema.reset_connection_node)
+
+
 class WorkbenchServices:
     """Container for workbench controllers and UI-facing services."""
 
@@ -131,9 +164,12 @@ class WorkbenchServices:
         self.dialog_state = dialog_state
 
     def invalidate_connection_configuration(self, connection_name: str) -> None:
-        """Invalidate an edited connection through its owning controllers."""
+        """Invalidate an edited connection through its owning controllers.
+
+        Editor tabs and schema tree nodes follow through the connection
+        invalidation subscribers registered by ``wire_connection_state``.
+        """
         self.connections.invalidate_configuration(connection_name)
-        self.editor_panel.invalidate_connection_metadata(connection_name)
 
     @classmethod
     def build(cls: type[Self], app: AppServices, ui: WorkbenchUIRefs, settings_service: SettingsService) -> Self:
@@ -392,22 +428,9 @@ class WorkbenchServices:
         )
 
         # ============================================================
-        # Orchestrate connection → editor tab state/UI updates
-        # Intentionally kept here as thin wiring (can be extracted later).
+        # Editor tab state follows connection changes; see
+        # wire_connection_state, called once the schema controller exists.
         # ============================================================
-        def _on_active_connection_changed(previous: str | None, current: str | None) -> None:
-            """Handle active connection changes."""
-            editor_tab_manager.on_active_connection_changed(
-                previous=previous,
-                current=current,
-            )
-
-            if current:
-                editor_panel.ensure_tab_for_connection(current)
-
-            editor_panel.on_tab_state_changed()
-
-        connections.on_active_connection_changed(_on_active_connection_changed)
         editor_panel.on_active_tab_changed(editor_panel.update_autocomplete_for_active_tab)
 
         # Rebuild editor autocomplete when asynchronous schema column prefetch
@@ -447,6 +470,13 @@ class WorkbenchServices:
         # ============================================================
         def refresh_schema_connections() -> None:
             schema.refresh_connections(connections.get_connection_names())
+
+        wire_connection_state(
+            connections=connections,
+            editor_tab_manager=editor_tab_manager,
+            editor_panel=editor_panel,
+            schema=schema,
+        )
 
         # Rebuild schema tree when connection list changes
         connections.on_connection_list_changed(refresh_schema_connections)

@@ -117,6 +117,15 @@ class StubTree:
     def addTopLevelItem(self, item):
         self.top.append(item)
 
+    def insertTopLevelItem(self, index, item):
+        self.top.insert(index, item)
+
+    def takeTopLevelItem(self, index):
+        return self.top.pop(index)
+
+    def indexOfTopLevelItem(self, item):
+        return next((index for index, top in enumerate(self.top) if top is item), -1)
+
     def topLevelItemCount(self):
         return len(self.top)
 

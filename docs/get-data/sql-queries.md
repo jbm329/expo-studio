@@ -22,6 +22,11 @@ query. A saved SQL file also opens as editor text and needs an associated
 connection before it can run. For editor controls and result-tab behavior, see
 [Workbench window](../workbench/index.md#sql-editor).
 
+When you disconnect a connection, every editor tab associated with it shows
+**(disconnected)** in its title and stops suggesting that connection's tables
+and columns. Connect again to restore the tabs and their suggestions. Tabs for
+other connections are not affected.
+
 While you edit a query, the SQL editor highlights its syntax and lints the
 text. With a database connection associated with the tab, syntax highlighting
 and linting use that connection's SQL dialect. Linting can point out issues

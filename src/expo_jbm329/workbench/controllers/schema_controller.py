@@ -336,29 +336,118 @@ class SchemaController:
     # ==================================================================
     # Connections
     # ==================================================================
-    def _build_connection_nodes(self, connection_names: list[str]) -> None:
-        """Build top-level connection nodes in the schema tree."""
-        self._tree.clear()
+    def _sync_connection_nodes(self, connection_names: list[str]) -> None:
+        """Synchronize top-level connection nodes with the configured connections.
 
-        for name in connection_names:
-            item = QTreeWidgetItem([name])
+        Existing nodes keep their connection state, schema children and expansion,
+        so editing the connection list does not make other connections look
+        disconnected. Nodes for removed connections are dropped, new connections
+        are added as disconnected and the configured order is applied.
+
+        Args:
+            connection_names: Configured connection names in display order.
+        """
+        existing = self._connection_nodes_by_name()
+        wanted = set(connection_names)
+
+        for name, item in existing.items():
+            if name not in wanted:
+                self._tree.takeTopLevelItem(self._tree.indexOfTopLevelItem(item))
+
+        for position, name in enumerate(connection_names):
+            node = existing.get(name)
+            if node is None:
+                self._tree.insertTopLevelItem(position, self._create_connection_node(name))
+                continue
+
+            current = self._tree.indexOfTopLevelItem(node)
+            if current != position:
+                expanded = node.isExpanded()
+                self._tree.takeTopLevelItem(current)
+                self._tree.insertTopLevelItem(position, node)
+                node.setExpanded(expanded)
+
+    def _create_connection_node(self, name: str) -> QTreeWidgetItem:
+        """Create a disconnected top-level node for a connection.
+
+        Args:
+            name: The connection name.
+
+        Returns:
+            The new tree item.
+        """
+        item = QTreeWidgetItem([name])
+        item.setData(
+            0,
+            Qt.ItemDataRole.UserRole,
+            {
+                "type": "connection",
+                "name": name,
+                "connected": False,
+            },
+        )
+        item.setIcon(0, self._icon_service.get("disconnected"))
+
+        font = item.font(0)
+        font.setBold(False)
+        item.setFont(0, font)
+
+        item.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
+        return item
+
+    def _connection_nodes_by_name(self) -> dict[str, QTreeWidgetItem]:
+        """Return the top-level connection nodes keyed by connection name."""
+        nodes: dict[str, QTreeWidgetItem] = {}
+        for index in range(self._tree.topLevelItemCount()):
+            item = self._tree.topLevelItem(index)
+            if item is None:
+                continue
+            meta = item.data(0, Qt.ItemDataRole.UserRole)
+            if isinstance(meta, dict) and meta.get("type") == "connection" and isinstance(meta.get("name"), str):
+                nodes[meta["name"]] = item
+        return nodes
+
+    def _find_connection_node(self, connection_name: str) -> QTreeWidgetItem | None:
+        """Return the top-level node for a connection, if it exists."""
+        return self._connection_nodes_by_name().get(connection_name)
+
+    def _mark_node_disconnected(self, item: QTreeWidgetItem) -> None:
+        """Show a connection node as disconnected and drop its schema children.
+
+        Args:
+            item: The top-level connection node.
+        """
+        meta = item.data(0, Qt.ItemDataRole.UserRole)
+        if isinstance(meta, dict):
             item.setData(
                 0,
                 Qt.ItemDataRole.UserRole,
-                {
-                    "type": "connection",
-                    "name": name,
-                    "connected": False,
-                },
+                {**meta, "connected": False},
             )
-            item.setIcon(0, self._icon_service.get("disconnected"))
+        item.setIcon(0, self._icon_service.get("disconnected"))
 
-            font = item.font(0)
-            font.setBold(False)
-            item.setFont(0, font)
+        font = item.font(0)
+        font.setBold(False)
+        item.setFont(0, font)
 
-            item.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
-            self._tree.addTopLevelItem(item)
+        item.takeChildren()
+
+    def reset_connection_node(self, connection_name: str) -> None:
+        """Show a connection as disconnected after it was disconnected or invalidated.
+
+        Only the named connection's node is reset; other connection nodes keep
+        their state. Calling this repeatedly, or for a connection without a node,
+        is harmless.
+
+        Args:
+            connection_name: The connection whose node should be reset.
+        """
+        item = self._find_connection_node(connection_name)
+        if item is None:
+            return
+
+        self._logger.debug("SchemaController: resetting connection node (conn=%s)", connection_name)
+        self._mark_node_disconnected(item)
 
     # ==================================================================
     # Refresh connections
@@ -366,14 +455,18 @@ class SchemaController:
     def refresh_connections(self, connection_names: list[str]) -> None:
         """Refresh the schema tree connection nodes.
 
-        This is the single public entry point for rebuilding
-        connection-level nodes in the schema tree.
+        This is the single public entry point for updating connection-level
+        nodes in the schema tree. Connected nodes that remain configured stay
+        connected; use ``reset_connection_node`` to reset a specific connection.
+
+        Args:
+            connection_names: Configured connection names in display order.
         """
         self._logger.debug(
             "SchemaController: refreshing schema connections (count=%s)",
             fmt_int(len(connection_names)),
         )
-        self._build_connection_nodes(connection_names)
+        self._sync_connection_nodes(connection_names)
 
     # ==================================================================
     # Load & refresh schema
@@ -407,17 +500,7 @@ class SchemaController:
         try:
             entry = self._schema_mgr.load_schema(connection_name, force_refresh=force_refresh, corr_id=corr_id)
 
-            root_item: QTreeWidgetItem | None = None
-            for i in range(self._tree.topLevelItemCount()):
-                item = self._tree.topLevelItem(i)
-                if item is None:
-                    continue
-
-                meta = item.data(0, Qt.ItemDataRole.UserRole)
-                if isinstance(meta, dict) and meta.get("type") == "connection" and meta.get("name") == connection_name:
-                    root_item = item
-                    break
-
+            root_item = self._find_connection_node(connection_name)
             if root_item is None:
                 return
 
@@ -766,22 +849,7 @@ class SchemaController:
 
         self._disconnect_connection(name)
 
-        # Update UI-node
-        item.setIcon(0, self._icon_service.get("disconnected"))
-
-        meta = item.data(0, Qt.ItemDataRole.UserRole)
-        if isinstance(meta, dict):
-            item.setData(
-                0,
-                Qt.ItemDataRole.UserRole,
-                {**meta, "connected": False},
-            )
-
-        font = item.font(0)
-        font.setBold(False)
-        item.setFont(0, font)
-
-        item.takeChildren()
+        self._mark_node_disconnected(item)
 
     # ==================================================================
     # Context menu
@@ -1021,26 +1089,7 @@ class SchemaController:
                 self._logger.debug("SchemaController: job cancel failed (ignored)", exc_info=True)
 
             # 3. Reset UI node
-            for i in range(self._tree.topLevelItemCount()):
-                item = self._tree.topLevelItem(i)
-                if not item:
-                    continue
-
-                meta = item.data(0, Qt.ItemDataRole.UserRole)
-                if isinstance(meta, dict) and meta.get("name") == connection_name:
-                    item.setData(
-                        0,
-                        Qt.ItemDataRole.UserRole,
-                        {**meta, "connected": False},
-                    )
-                    item.setIcon(0, self._icon_service.get("disconnected"))
-
-                    font = item.font(0)
-                    font.setBold(False)
-                    item.setFont(0, font)
-
-                    item.takeChildren()
-                    break
+            self.reset_connection_node(connection_name)
 
             # 4. (Optional) clear schema cache
             try:
