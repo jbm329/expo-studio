@@ -17,6 +17,7 @@ from expo_jbm329.services.data_io_service import DataIOService
 from expo_jbm329.services.excel_chart import ExcelChartCancelledError
 from expo_jbm329.services.file_loader import FileLoader
 from expo_jbm329.services.file_writer import ExportCancelledError, FileWriter
+from expo_jbm329.services.job_result import JobErrorKind
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -253,6 +254,21 @@ def test_data_io_service_load_missing_file_returns_failure(io_service: DataIOSer
     assert res.data is None
     assert res.error is not None
     assert "missing.csv" in res.error
+    assert res.error_kind is None
+
+
+def test_data_io_service_load_encrypted_workbook_reports_error_kind(io_service: DataIOService, tmp_path: Path) -> None:
+    path = tmp_path / "encrypted.xlsx"
+    path.write_bytes(bytes.fromhex("D0CF11E0A1B11AE1") + b"\x00" * 64)
+
+    res = io_service.resolve_and_load_df(str(path), corr_id="encrypted")
+
+    assert res.ok is False
+    assert res.cancelled is False
+    assert res.data is None
+    assert res.error_kind is JobErrorKind.ENCRYPTED_WORKBOOK
+    assert res.path == str(path)
+    assert res.corr_id == "encrypted"
 
 
 def test_data_io_service_export_csv(io_service: DataIOService, tmp_path: Path) -> None:

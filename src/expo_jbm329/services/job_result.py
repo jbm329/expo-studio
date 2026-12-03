@@ -5,6 +5,13 @@ background job, including success status, elapsed time, and data payload.
 """
 
 from dataclasses import dataclass
+from enum import StrEnum
+
+
+class JobErrorKind(StrEnum):
+    """Machine-readable classification of an expected job failure."""
+
+    ENCRYPTED_WORKBOOK = "encrypted_workbook"
 
 
 @dataclass
@@ -19,6 +26,7 @@ class JobResult:
         error: Error message if the job failed.
         data: Optional payload returned by the job (e.g., a DataFrame).
         corr_id: Correlation identifier for logging.
+        error_kind: Optional classification of the failure, so callers need not match on error text.
     """
 
     ok: bool
@@ -28,3 +36,4 @@ class JobResult:
     error: str | None = None
     data: object | None = None
     corr_id: str | None = None
+    error_kind: JobErrorKind | None = None
