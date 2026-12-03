@@ -98,6 +98,42 @@ class ConnectionTransitionError(RuntimeError):
     """Raised when a connection state transition is not allowed."""
 
 
+def connect_job_scope(name: str) -> str:
+    """Return the job-manager scope for connecting one connection.
+
+    Args:
+        name: Configured connection name.
+
+    Returns:
+        The connect scope.
+    """
+    return f"db:connect:{name}"
+
+
+def schema_job_scope(name: str) -> str:
+    """Return the job-manager scope for loading one connection's schema.
+
+    Args:
+        name: Configured connection name.
+
+    Returns:
+        The schema scope.
+    """
+    return f"db:schema:{name}"
+
+
+def prefetch_job_scope(name: str) -> str:
+    """Return the job-manager scope for prefetching one connection's columns.
+
+    Args:
+        name: Configured connection name.
+
+    Returns:
+        The column prefetch scope.
+    """
+    return f"db:prefetch:{name}"
+
+
 def connection_job_scopes(name: str) -> tuple[str, ...]:
     """Return the job-manager scopes that belong to one connection.
 
@@ -107,7 +143,7 @@ def connection_job_scopes(name: str) -> tuple[str, ...]:
     Returns:
         Scopes cancelled whenever the connection is torn down.
     """
-    return (f"db:connect:{name}", f"db:schema:{name}", f"db:prefetch:{name}")
+    return (connect_job_scope(name), schema_job_scope(name), prefetch_job_scope(name))
 
 
 class ConnectionSessionService:
@@ -214,6 +250,17 @@ class ConnectionSessionService:
             ``True`` only for the connected state.
         """
         return self.state(name) == ConnectionState.CONNECTED
+
+    def is_open(self, name: str) -> bool:
+        """Return whether a connection may use a database backend.
+
+        Args:
+            name: Configured connection name.
+
+        Returns:
+            ``True`` while the connection is connecting or connected.
+        """
+        return self.state(name) != ConnectionState.DISCONNECTED
 
     def generation(self, name: str) -> int:
         """Return the latest generation of a connection.

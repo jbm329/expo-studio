@@ -12,6 +12,7 @@ from sqlalchemy.engine import URL, Engine
 from sqlalchemy.pool import NullPool
 
 from expo_jbm329.db.core.dataframe_types import read_sql_dataframe
+from expo_jbm329.db.core.errors import BackendDisposedError
 from expo_jbm329.db.core.interfaces import DriverProtocol
 
 if TYPE_CHECKING:
@@ -36,6 +37,7 @@ class SqlAlchemyDuckDbDriver(DriverProtocol):
         """Initialize the engine cache and its lock."""
         self._engines: dict[str, Engine] = {}
         self._lock = threading.Lock()
+        self._disposed = False
 
     def initialize(self, *, timeouts: dict[str, int | None] | None = None) -> None:
         """Log that DuckDB does not support a login timeout."""
@@ -55,6 +57,7 @@ class SqlAlchemyDuckDbDriver(DriverProtocol):
     def dispose(self) -> None:
         """Dispose all cached engines."""
         with self._lock:
+            self._disposed = True
             engines = list(self._engines.values())
             self._engines.clear()
         for engine in engines:
@@ -109,10 +112,16 @@ class SqlAlchemyDuckDbDriver(DriverProtocol):
         return URL.create("duckdb", database=str(path))
 
     def _get_engine(self, cfg: ConnectionConfig) -> Engine:
-        """Retrieve or create an engine with read-only access enforced."""
+        """Retrieve or create an engine with read-only access enforced.
+
+        Raises:
+            BackendDisposedError: If the driver has already been disposed.
+        """
         url = self._url_for(cfg)
         key = f"{cfg.name}::{url!s}"
         with self._lock:
+            if self._disposed:
+                raise BackendDisposedError(cfg.name)
             engine = self._engines.get(key)
             if engine is None:
                 log.debug("Creating read-only DuckDB SQLAlchemy engine for %s.", cfg.name)

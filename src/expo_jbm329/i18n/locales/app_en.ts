@@ -2875,7 +2875,7 @@ Please see logs for more information.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="805" />
+        <location filename="../../app/settings/connection_editor.py" line="802" />
         <location filename="../../app/settings/connection_editor.py" line="675" />
         <source>Connection error</source>
         <translation type="unfinished" />
@@ -2891,7 +2891,7 @@ Please see logs for more information.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="768" />
+        <location filename="../../app/settings/connection_editor.py" line="771" />
         <location filename="../../app/settings/connection_editor.py" line="691" />
         <source>Failure</source>
         <translation type="unfinished" />
@@ -2917,27 +2917,27 @@ Please see logs for more information.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="768" />
+        <location filename="../../app/settings/connection_editor.py" line="771" />
         <source>No connection selected.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="794" />
+        <location filename="../../app/settings/connection_editor.py" line="791" />
         <source>OK</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="794" />
+        <location filename="../../app/settings/connection_editor.py" line="791" />
         <source>Connection succeeded!</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="797" />
+        <location filename="../../app/settings/connection_editor.py" line="794" />
         <source>Unknown error.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/connection_editor.py" line="806" />
+        <location filename="../../app/settings/connection_editor.py" line="803" />
         <source>Could not connect.
 
 {error}</source>
@@ -3262,332 +3262,342 @@ Please see logs for more information.</source>
 </context><context>
     <name>DbErrors</name>
     <message>
-        <location filename="../../db/core/errors.py" line="99" />
-        <location filename="../../db/core/errors.py" line="61" />
+        <location filename="../../db/core/errors.py" line="141" />
+        <location filename="../../db/core/errors.py" line="103" />
         <source>The stored procedure does not exist.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="62" />
+        <location filename="../../db/core/errors.py" line="104" />
         <source>Check name and schema (ex: EXEC dbo.MyProc ...).</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="146" />
-        <location filename="../../db/core/errors.py" line="115" />
-        <location filename="../../db/core/errors.py" line="95" />
-        <location filename="../../db/core/errors.py" line="65" />
+        <location filename="../../db/core/errors.py" line="188" />
+        <location filename="../../db/core/errors.py" line="157" />
+        <location filename="../../db/core/errors.py" line="137" />
+        <location filename="../../db/core/errors.py" line="107" />
         <source>The table or view does not exist.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="66" />
+        <location filename="../../db/core/errors.py" line="108" />
         <source>Check name and schema (ex: dbo.MyTable).</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="144" />
-        <location filename="../../db/core/errors.py" line="113" />
-        <location filename="../../db/core/errors.py" line="93" />
-        <location filename="../../db/core/errors.py" line="68" />
+        <location filename="../../db/core/errors.py" line="186" />
+        <location filename="../../db/core/errors.py" line="155" />
+        <location filename="../../db/core/errors.py" line="135" />
+        <location filename="../../db/core/errors.py" line="110" />
         <source>SQL syntax error.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="145" />
-        <location filename="../../db/core/errors.py" line="114" />
-        <location filename="../../db/core/errors.py" line="94" />
-        <location filename="../../db/core/errors.py" line="69" />
+        <location filename="../../db/core/errors.py" line="187" />
+        <location filename="../../db/core/errors.py" line="156" />
+        <location filename="../../db/core/errors.py" line="136" />
+        <location filename="../../db/core/errors.py" line="111" />
         <source>Check keywords, commas and parentheses.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="152" />
-        <location filename="../../db/core/errors.py" line="101" />
-        <location filename="../../db/core/errors.py" line="70" />
+        <location filename="../../db/core/errors.py" line="194" />
+        <location filename="../../db/core/errors.py" line="143" />
+        <location filename="../../db/core/errors.py" line="112" />
         <source>Permission denied.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="71" />
+        <location filename="../../db/core/errors.py" line="113" />
         <source>Check SELECT/EXEC permissions or use another connection.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="156" />
-        <location filename="../../db/core/errors.py" line="74" />
+        <location filename="../../db/core/errors.py" line="198" />
+        <location filename="../../db/core/errors.py" line="116" />
         <source>Timeout exceeded.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="75" />
+        <location filename="../../db/core/errors.py" line="117" />
         <source>Try reducing the result set (TOP) or adding filters.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="158" />
-        <location filename="../../db/core/errors.py" line="105" />
-        <location filename="../../db/core/errors.py" line="76" />
+        <location filename="../../db/core/errors.py" line="200" />
+        <location filename="../../db/core/errors.py" line="147" />
+        <location filename="../../db/core/errors.py" line="118" />
         <source>Connection failed.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="159" />
-        <location filename="../../db/core/errors.py" line="106" />
-        <location filename="../../db/core/errors.py" line="77" />
+        <location filename="../../db/core/errors.py" line="201" />
+        <location filename="../../db/core/errors.py" line="148" />
+        <location filename="../../db/core/errors.py" line="119" />
         <source>Check network, host/port and firewall settings.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="148" />
-        <location filename="../../db/core/errors.py" line="117" />
-        <location filename="../../db/core/errors.py" line="97" />
-        <location filename="../../db/core/errors.py" line="78" />
+        <location filename="../../db/core/errors.py" line="190" />
+        <location filename="../../db/core/errors.py" line="159" />
+        <location filename="../../db/core/errors.py" line="139" />
+        <location filename="../../db/core/errors.py" line="120" />
         <source>Unknown column.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="149" />
-        <location filename="../../db/core/errors.py" line="118" />
-        <location filename="../../db/core/errors.py" line="98" />
-        <location filename="../../db/core/errors.py" line="79" />
+        <location filename="../../db/core/errors.py" line="191" />
+        <location filename="../../db/core/errors.py" line="160" />
+        <location filename="../../db/core/errors.py" line="140" />
+        <location filename="../../db/core/errors.py" line="121" />
         <source>Check spelling/alias or qualify the column.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="80" />
+        <location filename="../../db/core/errors.py" line="122" />
         <source>Unknown SQL identifier/alias.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="81" />
+        <location filename="../../db/core/errors.py" line="123" />
         <source>Check table/column alias and qualification (schema.table.column).</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="170" />
-        <location filename="../../db/core/errors.py" line="160" />
-        <location filename="../../db/core/errors.py" line="123" />
-        <location filename="../../db/core/errors.py" line="109" />
-        <location filename="../../db/core/errors.py" line="85" />
+        <location filename="../../db/core/errors.py" line="212" />
+        <location filename="../../db/core/errors.py" line="202" />
+        <location filename="../../db/core/errors.py" line="165" />
+        <location filename="../../db/core/errors.py" line="151" />
+        <location filename="../../db/core/errors.py" line="127" />
         <source>Unknown database failure.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="171" />
-        <location filename="../../db/core/errors.py" line="161" />
-        <location filename="../../db/core/errors.py" line="124" />
-        <location filename="../../db/core/errors.py" line="110" />
-        <location filename="../../db/core/errors.py" line="86" />
+        <location filename="../../db/core/errors.py" line="213" />
+        <location filename="../../db/core/errors.py" line="203" />
+        <location filename="../../db/core/errors.py" line="166" />
+        <location filename="../../db/core/errors.py" line="152" />
+        <location filename="../../db/core/errors.py" line="128" />
         <source>Show details in log (DEBUG) or try again.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="140" />
-        <location filename="../../db/core/errors.py" line="89" />
+        <location filename="../../db/core/errors.py" line="182" />
+        <location filename="../../db/core/errors.py" line="131" />
         <source>Required database driver module is missing.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="90" />
+        <location filename="../../db/core/errors.py" line="132" />
         <source>Install 'pymysql' or 'mysql-connector-python' or check your Python environment.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="96" />
+        <location filename="../../db/core/errors.py" line="138" />
         <source>Check database and object name.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="100" />
+        <location filename="../../db/core/errors.py" line="142" />
         <source>Check name and schema (database).</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="153" />
-        <location filename="../../db/core/errors.py" line="102" />
+        <location filename="../../db/core/errors.py" line="195" />
+        <location filename="../../db/core/errors.py" line="144" />
         <source>Check user/password and permissions.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="154" />
-        <location filename="../../db/core/errors.py" line="103" />
+        <location filename="../../db/core/errors.py" line="196" />
+        <location filename="../../db/core/errors.py" line="145" />
         <source>Unknown database.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="155" />
-        <location filename="../../db/core/errors.py" line="104" />
+        <location filename="../../db/core/errors.py" line="197" />
+        <location filename="../../db/core/errors.py" line="146" />
         <source>Check connection 'database' and permissions.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="107" />
+        <location filename="../../db/core/errors.py" line="149" />
         <source>Locked table - timeout exceeded.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="108" />
+        <location filename="../../db/core/errors.py" line="150" />
         <source>Try reducing locks or splitting transactions.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="116" />
+        <location filename="../../db/core/errors.py" line="158" />
         <source>Check file/database and table name.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="119" />
+        <location filename="../../db/core/errors.py" line="161" />
         <source>Database is locked.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="120" />
+        <location filename="../../db/core/errors.py" line="162" />
         <source>Try again later or close other database processes.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="121" />
+        <location filename="../../db/core/errors.py" line="163" />
         <source>Could not open database file.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="122" />
+        <location filename="../../db/core/errors.py" line="164" />
         <source>Check database file path and permissions.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="127" />
+        <location filename="../../db/core/errors.py" line="169" />
         <source>Invalid DuckDB connection configuration.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="128" />
+        <location filename="../../db/core/errors.py" line="170" />
         <source>Select an existing local DuckDB file. Only read-only connections without extra options are supported.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="131" />
+        <location filename="../../db/core/errors.py" line="173" />
         <source>Close other applications using this DuckDB file in read/write mode and try again.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="134" />
+        <location filename="../../db/core/errors.py" line="176" />
         <source>Check file permissions. DuckDB connections are read-only.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="135" />
+        <location filename="../../db/core/errors.py" line="177" />
         <source>Install 'duckdb' and 'duckdb-engine' or check your Python environment.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="141" />
+        <location filename="../../db/core/errors.py" line="183" />
         <source>Install 'psycopg' (or 'psycopg[binary]') or check your Python environment.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="147" />
+        <location filename="../../db/core/errors.py" line="189" />
         <source>Check schema and table name.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="150" />
+        <location filename="../../db/core/errors.py" line="192" />
         <source>The function does not exist.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="151" />
+        <location filename="../../db/core/errors.py" line="193" />
         <source>Check function name and parameter types.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="157" />
+        <location filename="../../db/core/errors.py" line="199" />
         <source>Try reducing the result set (LIMIT) or adding filters.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="164" />
+        <location filename="../../db/core/errors.py" line="206" />
         <source>SQL statement is empty.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="165" />
+        <location filename="../../db/core/errors.py" line="207" />
         <source>Write a SELECT or EXEC.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="166" />
+        <location filename="../../db/core/errors.py" line="208" />
         <source>Only SELECT, WITH (CTE) and EXEC are supported here.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="167" />
+        <location filename="../../db/core/errors.py" line="209" />
         <source>Start with SELECT/WITH or run procedure with EXEC.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="168" />
+        <location filename="../../db/core/errors.py" line="210" />
         <source>EXEC is disabled in this mode.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="169" />
+        <location filename="../../db/core/errors.py" line="211" />
         <source>Enable EXEC in settings or run a SELECT.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="172" />
+        <location filename="../../db/core/errors.py" line="214" />
         <source>Could not initialize connection.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="173" />
+        <location filename="../../db/core/errors.py" line="215" />
+        <source>The connection is not connected.</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../../db/core/errors.py" line="216" />
+        <source>Connect it in the Database connections panel and try again.</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../../db/core/errors.py" line="219" />
         <source>Ambiguous column reference.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="174" />
+        <location filename="../../db/core/errors.py" line="220" />
         <source>Qualify the column with its table name or alias.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="177" />
+        <location filename="../../db/core/errors.py" line="223" />
         <source>Preparing autocomplete (bulk)…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="178" />
+        <location filename="../../db/core/errors.py" line="224" />
         <source>Could not read schema in bulk - trying batch.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="179" />
+        <location filename="../../db/core/errors.py" line="225" />
         <source>Autocomplete for columns ready ({count} objects via bulk).</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="180" />
+        <location filename="../../db/core/errors.py" line="226" />
         <source>Autocomplete for columns ready.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="181" />
+        <location filename="../../db/core/errors.py" line="227" />
         <source>Preparing autocomplete… {done}/{total}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="182" />
+        <location filename="../../db/core/errors.py" line="228" />
         <source>Loading schema…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../db/core/errors.py" line="183" />
+        <location filename="../../db/core/errors.py" line="229" />
         <source>Schema ready.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../services/schema_cache.py" line="186" />
+        <location filename="../../services/schema_cache.py" line="188" />
         <source>Settings for schema cache updated.</source>
         <translation type="unfinished" />
     </message>
@@ -10732,64 +10742,69 @@ Time: {sec:.2f}s{sample}</source>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="66" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
         <source>Connect</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
         <source>Properties</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
         <source>Disconnect</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
         <source>Loading schema…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
         <source>Tables</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
         <source>Views</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
         <source>Finished loading schema</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="78" />
         <source>Failure</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="79" />
         <source>Could not load schema. 
 
 {error}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="80" />
         <source>Failed to load schema</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="81" />
         <source>(Columns …)</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="82" />
+        <source>(Could not load columns)</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="83" />
         <source>Preloading schema… {done}/{total}</source>
         <translation type="unfinished" />
     </message>

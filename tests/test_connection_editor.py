@@ -235,7 +235,7 @@ def test_connection_failure_formats_error(
     hint = "Hint {name} %1" if with_hint else None
     monkeypatch.setattr(connection_editor, "write_connections", MagicMock())
     execute = MagicMock(return_value=SqlResult(ok=False, error=SqlError("connection", None, error, hint)))
-    monkeypatch.setattr(connection_editor, "execute_sql_safe", execute)
+    monkeypatch.setattr(connection_editor, "probe_connection", execute)
 
     editor.test_connection()
 
@@ -394,7 +394,7 @@ def test_invalid_duckdb_settings_do_not_persist_execute_or_invalidate(
     invalidate = MagicMock()
     editor._invalidate_connection = invalidate
     execute = MagicMock()
-    monkeypatch.setattr(connection_editor, "execute_sql_safe", execute)
+    monkeypatch.setattr(connection_editor, "probe_connection", execute)
     paths = {
         "empty": "",
         "memory": ":memory:",
@@ -432,8 +432,8 @@ def test_duckdb_test_uses_edited_file_and_preserves_save_semantics(
     with duckdb.connect(str(next_path)) as connection:
         connection.execute("CREATE TABLE second_table (value INTEGER); INSERT INTO second_table VALUES (2)")
 
-    execute = MagicMock(wraps=base.execute_sql_safe)
-    monkeypatch.setattr(connection_editor, "execute_sql_safe", execute)
+    execute = MagicMock(wraps=base.probe_connection)
+    monkeypatch.setattr(connection_editor, "probe_connection", execute)
     editor.db_edit.setText(str(next_path))
     changed = MagicMock()
     editor.connections_changed.connect(changed)
@@ -442,7 +442,8 @@ def test_duckdb_test_uses_edited_file_and_preserves_save_semantics(
     dialogs.info.assert_called_once_with(editor, editor.tr("OK"), editor.tr("Connection succeeded!"))
     dialogs.critical.assert_not_called()
     execute.assert_called_once()
-    assert execute.call_args.kwargs["sql_text"] == "SELECT 1"
+    assert execute.call_args.args == ("Duck file", "SELECT 1")
+    assert "Duck file" not in base._services
     assert read_connections()["Duck file"]["database"] == str(next_path)
     new_service, cfg = base._get_service_with_config("Duck file")
     assert new_service is not old_service
@@ -516,7 +517,7 @@ def test_persisted_edits_invalidate_all_engines_and_emit_change(monkeypatch, eng
     changed = MagicMock()
     editor.connections_changed.connect(changed)
     execute = MagicMock(return_value=SqlResult(ok=True))
-    monkeypatch.setattr(connection_editor, "execute_sql_safe", execute)
+    monkeypatch.setattr(connection_editor, "probe_connection", execute)
     getattr(editor, action)()
     callback.assert_called_once_with("Test")
     changed.assert_called_once_with()

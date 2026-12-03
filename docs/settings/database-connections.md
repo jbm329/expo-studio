@@ -122,6 +122,8 @@ not a valid DuckDB database.
 
 **Test connection** runs a small test query and reports success or an error.
 It tests the edited form after saving it, rather than a disposable copy.
+The test opens its own short-lived connection and closes it afterwards, so it
+never connects the connection in the schema browser.
 Success does not guarantee permission to read every table or view.
 
 To browse and query:

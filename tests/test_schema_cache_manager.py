@@ -80,6 +80,68 @@ def test_reload_settings_clamps_values() -> None:
     assert any("updated" in msg.lower() for msg, _ in rec.status)
 
 
+def test_warmup_tokens_are_unique_within_the_clock_resolution(monkeypatch):
+    from expo_jbm329.services import schema_cache
+
+    monkeypatch.setattr(schema_cache.time, "time", lambda: 1000.0)
+    manager, _ = make_manager()
+
+    first = manager._make_token("Duck")
+    second = manager._make_token("Duck")
+
+    assert first != second
+    assert not manager._token_matches("Duck", first)
+
+
+def test_batch_worker_stops_querying_after_disconnect(monkeypatch):
+    from expo_jbm329.services import schema_cache
+
+    manager, recorder = make_manager()
+    manager._cache["Duck"] = SchemaCacheEntry()
+    runner = MagicMock()
+    manager.set_job_runner(runner)
+    token = manager._make_token("Duck")
+    queried: list[str] = []
+
+    def list_columns(conn, schema, name, corr_id=None):
+        queried.append(name)
+        manager.clear_for(conn)  # The owner's teardown runs while the worker is busy.
+        return [{"COLUMN_NAME": "id"}]
+
+    monkeypatch.setattr(schema_cache, "list_columns", list_columns)
+    manager._run_next_batch("Duck", token, [("main", "a"), ("main", "b"), ("main", "c")], 3, 0, 3)
+    job, *job_args = runner.call_args.args[1:]
+
+    partial_result = job(*job_args)
+
+    assert queried == ["a"]
+    assert partial_result == {("main", "a"): [{"COLUMN_NAME": "id"}]}
+    assert runner.call_args.kwargs["connection_name"] == "Duck"
+    runner.return_value.result.connect.call_args.args[0](partial_result)
+    assert manager.get_cache_for("Duck") is None
+    assert recorder.autocomplete == []
+
+
+def test_bulk_worker_skips_query_after_disconnect(monkeypatch):
+    from expo_jbm329.services import schema_cache
+
+    manager, _ = make_manager()
+    manager._cache["Duck"] = SchemaCacheEntry(tables=[{"schema": "main", "name": "a"}])
+    runner = MagicMock()
+    manager.set_job_runner(runner)
+    bulk = MagicMock(return_value={})
+    monkeypatch.setattr(schema_cache, "supports_bulk_column_listing", lambda conn: True)
+    monkeypatch.setattr(schema_cache, "list_all_columns_map", bulk)
+    manager.prefetch_columns_async("Duck")
+    job, *job_args = runner.call_args.args[1:]
+
+    manager.clear_for("Duck")
+
+    assert job(*job_args) == {}
+    bulk.assert_not_called()
+    assert runner.call_args.kwargs["connection_name"] == "Duck"
+
+
 def test_bulk_status_uses_db_errors_formatting_wrapper(monkeypatch):
     from expo_jbm329.services import schema_cache
     from expo_jbm329.utils.i18n_utils import translate_fmt

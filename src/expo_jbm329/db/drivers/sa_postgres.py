@@ -11,6 +11,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import URL, Engine
 
 from expo_jbm329.db.core.dataframe_types import read_sql_dataframe
+from expo_jbm329.db.core.errors import BackendDisposedError
 from expo_jbm329.db.core.interfaces import DriverProtocol
 
 if TYPE_CHECKING:
@@ -43,6 +44,7 @@ class SqlAlchemyPostgresDriver(DriverProtocol):
         self._driver_name = driver_name
         self._engines: dict[str, Engine] = {}
         self._lock = threading.Lock()
+        self._disposed = False
         self._query_timeout_s: int | None = None
         self._connect_timeout_s: int | None = None
 
@@ -58,6 +60,7 @@ class SqlAlchemyPostgresDriver(DriverProtocol):
     def dispose(self) -> None:
         """Dispose of the driver and release all cached engines."""
         with self._lock:
+            self._disposed = True
             engines = list(self._engines.values())
             self._engines.clear()
         for e in engines:
@@ -115,10 +118,15 @@ class SqlAlchemyPostgresDriver(DriverProtocol):
 
         Returns:
             A SQLAlchemy Engine instance.
+
+        Raises:
+            BackendDisposedError: If the driver has already been disposed.
         """
         url = self._url_for(cfg)
         key = f"{cfg.name}::{url!s}"
         with self._lock:
+            if self._disposed:
+                raise BackendDisposedError(cfg.name)
             eng = self._engines.get(key)
             if eng is None:
                 connect_args: dict[str, object] = {}

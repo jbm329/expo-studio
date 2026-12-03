@@ -30,7 +30,15 @@ the same time, and a tab associated with any connected connection can run
 queries; a tab associated with a disconnected connection shows
 **(disconnected)** until you connect it. While its connection is disconnected,
 the tab cannot run queries or use **Update schema**; connect it from the
-**Database connections** panel first.
+**Database connections** panel first. If you disconnect while a query is
+starting, the query stops with the message **The connection is not
+connected.** instead of reconnecting in the background.
+
+If connecting or **Update schema** cannot load the schema, an error message is
+shown and the connection is left disconnected. If only one table's or view's
+columns cannot be loaded, that table or view shows **(Could not load columns)**
+and the connection stays open. Hover over the message to see the database
+error, then collapse and expand the table or view to try again.
 
 While you edit a query, the SQL editor highlights its syntax and lints the
 text. With a database connection associated with the tab, syntax highlighting

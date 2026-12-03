@@ -104,6 +104,20 @@ def test_connect_moves_through_connecting_to_connected(
     assert all(change.generation == generation for change in recorder.changes)
 
 
+def test_connection_is_open_while_connecting_or_connected(service: ConnectionSessionService) -> None:
+    assert not service.is_open("Sales")
+
+    generation = service.begin_connect("Sales")
+    assert service.is_open("Sales")
+    assert not service.is_connected("Sales")
+
+    service.complete_connect("Sales", generation)
+    assert service.is_open("Sales")
+
+    service.disconnect("Sales")
+    assert not service.is_open("Sales")
+
+
 def test_several_connections_stay_connected_independently(
     service: ConnectionSessionService,
     recorder: Recorder,

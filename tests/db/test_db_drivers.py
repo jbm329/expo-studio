@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from expo_jbm329.db.core.di import ServiceRegistry
+from expo_jbm329.db.core.errors import BackendDisposedError
 from expo_jbm329.db.core.models import ConnectionConfig
 from expo_jbm329.db.drivers.sa_duckdb import SqlAlchemyDuckDbDriver
 from expo_jbm329.db.drivers.sa_mysql import SqlAlchemyMySqlDriver
@@ -301,3 +302,31 @@ def test_duckdb_driver_does_not_hide_engine_creation_failure(tmp_path):
         pytest.raises(ModuleNotFoundError, match="duckdb_engine"),
     ):
         SqlAlchemyDuckDbDriver().execute_df(cfg, "SELECT 1")
+
+
+@pytest.mark.parametrize(
+    ("module", "make_driver"),
+    [
+        ("sa_duckdb", SqlAlchemyDuckDbDriver),
+        ("sa_mysql", lambda: SqlAlchemyMySqlDriver("pymysql")),
+        ("sa_odbc", SqlAlchemyOdbcDriver),
+        ("sa_postgres", lambda: SqlAlchemyPostgresDriver("psycopg")),
+        ("sa_sqlite", SqlAlchemySqliteDriver),
+    ],
+)
+def test_disposed_driver_refuses_to_create_engine(module, make_driver):
+    driver = make_driver()
+    cfg = ConnectionConfig(name="closed", engine="sqlite", protocol="sqlite")
+
+    with (
+        patch.object(driver, "_url_for", return_value="sqlite://"),
+        patch(f"expo_jbm329.db.drivers.{module}.create_engine") as mock_create,
+    ):
+        driver._get_engine(cfg)
+        driver.dispose()
+        with pytest.raises(BackendDisposedError, match="closed") as excinfo:
+            driver._get_engine(cfg)
+
+    mock_create.assert_called_once()
+    assert excinfo.value.connection_name == "closed"
+    assert driver._engines == {}

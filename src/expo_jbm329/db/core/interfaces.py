@@ -30,7 +30,11 @@ class DriverProtocol(Protocol):
         ...
 
     def dispose(self) -> None:
-        """Dispose of the driver and release any resources."""
+        """Dispose of the driver and release any resources.
+
+        A disposed driver must not open new connections; later calls raise
+        `BackendDisposedError` instead of recreating released resources.
+        """
         ...
 
     def execute_df(

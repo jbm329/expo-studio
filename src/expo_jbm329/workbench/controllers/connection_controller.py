@@ -86,13 +86,16 @@ class ConnectionController:
         Connecting never disconnects other connections. For a connected
         connection the schema is loaded again and connected callbacks run
         again, so views that drifted from the connection state are restored.
-        A request for a connection that is still connecting is ignored.
+        A request for a connection that is still connecting is ignored. If the
+        schema fails to load, the connection ends up disconnected and the
+        error is re-raised for the caller to report.
 
         Args:
             name: Configured connection name.
 
         Raises:
             RuntimeError: If the schema loader is not bound.
+            Exception: The schema loader's failure, after the teardown.
         """
         if not name:
             return
@@ -107,7 +110,23 @@ class ConnectionController:
 
         if state == ConnectionState.CONNECTED:
             self._logger.info("ConnectionController: re-syncing connected connection %s", name)
-            self._load_schema(name, False)
+            try:
+                self._load_schema(name, False)
+            except (
+                AttributeError,
+                ConnectionError,
+                FileNotFoundError,
+                IndexError,
+                KeyError,
+                LookupError,
+                OSError,
+                RuntimeError,
+                TypeError,
+                ValueError,
+            ):
+                self._logger.debug("ConnectionController: re-sync failed, disconnecting (%s)", name)
+                self._sessions.disconnect(name)
+                raise
             self._notify_connected(name)
             return
 
@@ -129,7 +148,7 @@ class ConnectionController:
             ValueError,
         ) as exc:
             self._logger.debug("ConnectionController: connection failed (%s)", name)
-            # Ignored by the owner when the schema loader already disconnected.
+            # Ignored by the owner when a disconnect already ended this attempt.
             self._sessions.fail_connect(name, generation, str(exc))
             raise
 
@@ -196,6 +215,21 @@ class ConnectionController:
         def on_session_changed(change: ConnectionStateChange) -> None:
             if change.current == ConnectionState.DISCONNECTED:
                 callback(change.name)
+
+        self._sessions.subscribe(on_session_changed)
+
+    def on_connection_state_changed(self, callback: Callable[[str], None]) -> None:
+        """Subscribe to every state change of a connection.
+
+        The callback runs when a connection starts connecting, connects or is
+        torn down, after the owner committed the new state.
+
+        Args:
+            callback: Called with the connection name.
+        """
+
+        def on_session_changed(change: ConnectionStateChange) -> None:
+            callback(change.name)
 
         self._sessions.subscribe(on_session_changed)
 

@@ -296,7 +296,7 @@ def test_failed_connect_after_loader_disconnect_tears_down_once(controller):
     ctrl.on_connection_invalidated(invalidated)
 
     def failing_loader(name: str, _force_refresh: bool) -> None:
-        # Mirrors SchemaController, which disconnects before re-raising.
+        # A user disconnect while the schema loads ends the attempt first.
         ctrl.disconnect(name)
         msg = "Login failed"
         raise ConnectionError(msg)
@@ -309,6 +309,22 @@ def test_failed_connect_after_loader_disconnect_tears_down_once(controller):
     invalidated.assert_called_once_with("Conn1")
     mocks["close"].assert_called_once_with("Conn1")
     assert mocks["sessions"].snapshot("Conn1").last_error is None
+
+
+def test_failed_resync_disconnects_the_connection(controller):
+    ctrl, mocks = controller
+    ctrl.connect("Conn1")
+    ctrl.connect("Conn2")
+    connected = MagicMock()
+    ctrl.on_connection_connected(connected)
+    mocks["load"].side_effect = OSError("server went away")
+
+    with pytest.raises(OSError, match="server went away"):
+        ctrl.connect("Conn1")
+
+    assert mocks["sessions"].connected_names() == ["Conn2"]
+    mocks["close"].assert_called_once_with("Conn1")
+    connected.assert_not_called()
 
 
 def test_disconnect_closes_backend_when_an_invalidation_subscriber_fails(controller):

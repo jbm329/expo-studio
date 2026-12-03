@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Self
 from PyQt6.QtCore import Qt
 
 from expo_jbm329.app.settings.config_store import read_connections
-from expo_jbm329.db.base import close_connection
+from expo_jbm329.db.base import close_connection, set_connection_guard
 from expo_jbm329.gui.custom_tab_bar import CustomTabBar
 from expo_jbm329.gui.gui_utils import ui_invoke
 from expo_jbm329.services.connection_session_service import ConnectionSessionService
@@ -59,8 +59,9 @@ def wire_connection_state(
 
     Every connect re-enables that connection's editor tabs and ensures one
     exists. Every teardown (disconnect, failed connect, configuration change,
-    removal and shutdown) marks the connection's editor tabs disconnected and
-    resets its schema tree node. Other connections are not affected.
+    removal and shutdown) marks the connection's editor tabs disconnected.
+    Every state change re-renders that connection's schema tree node. Other
+    connections are not affected.
 
     Args:
         connections: Controller that emits connection changes.
@@ -76,7 +77,7 @@ def wire_connection_state(
 
     connections.on_connection_connected(on_connection_connected)
     connections.on_connection_invalidated(editor_panel.invalidate_connection_metadata)
-    connections.on_connection_invalidated(schema.reset_connection_node)
+    connections.on_connection_state_changed(schema.render_connection_state)
 
 
 class WorkbenchServices:
@@ -289,6 +290,8 @@ class WorkbenchServices:
             cancel_scope=app.job_mgr.cancel_scope,
             logger=app.log_service,
         )
+        # Late work for a disconnected connection must fail instead of reconnecting.
+        set_connection_guard(connection_sessions.is_open)
         editor_tab_manager = EditorTabManager(is_connected=connection_sessions.is_connected)
 
         def get_connection_engine(connection_name: str) -> str | None:
@@ -461,6 +464,7 @@ class WorkbenchServices:
             disconnect_connection=connections.disconnect,
             # Refresh must not reopen a connection the user disconnected.
             get_current_connection=editor_tab_manager.get_runnable_connection_for_active_tab,
+            connection_state=connection_sessions.state,
             restore_baseline_status=ui.restore_status,
             dialogs=app.dialogs,
             open_object_properties=object_properties.open,

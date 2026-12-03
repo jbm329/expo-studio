@@ -12,6 +12,7 @@ import pandas as pd
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL, Engine
 
+from expo_jbm329.db.core.errors import BackendDisposedError
 from expo_jbm329.db.core.interfaces import DriverProtocol
 from expo_jbm329.utils.dataframe_construction import dataframe_from_raw_values
 
@@ -34,6 +35,7 @@ class SqlAlchemyOdbcDriver(DriverProtocol):
         """Initialize the SqlAlchemyOdbcDriver."""
         self._engines: dict[str, Engine] = {}
         self._lock = threading.Lock()
+        self._disposed = False
         self._query_timeout_s: int | None = None
 
         self._active_cursors: dict[str, object] = {}
@@ -53,6 +55,7 @@ class SqlAlchemyOdbcDriver(DriverProtocol):
             self._active_cursors.clear()
 
         with self._lock:
+            self._disposed = True
             engines = list(self._engines.values())
             self._engines.clear()
 
@@ -158,11 +161,16 @@ class SqlAlchemyOdbcDriver(DriverProtocol):
 
         Returns:
             A SQLAlchemy Engine instance.
+
+        Raises:
+            BackendDisposedError: If the driver has already been disposed.
         """
         url = self._url_for(cfg)
         key = f"{cfg.name}::{url!s}"
 
         with self._lock:
+            if self._disposed:
+                raise BackendDisposedError(cfg.name)
             engine = self._engines.get(key)
             if engine is None:
                 log.debug("SqlAlchemyOdbcDriver: creating SQLAlchemy Engine (redacted URL) for %s", cfg.name)
