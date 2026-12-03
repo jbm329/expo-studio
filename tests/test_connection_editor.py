@@ -568,7 +568,7 @@ def test_duckdb_edit_invalidates_backend_schema_and_stale_prefetch_via_workbench
         get_connection_names=lambda: read_connections().keys(),
         sessions=sessions,
     )
-    controller.bind_schema_loader(lambda name, refresh: None)
+    controller.bind_schema_loader(lambda request: request.on_loaded())
     controller.connect("Duck file")
     workbench = WorkbenchServices.__new__(WorkbenchServices)
     workbench.connections = controller

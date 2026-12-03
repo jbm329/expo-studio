@@ -16,8 +16,13 @@ from expo_jbm329.db.dialects.mssql import MssqlDialect
 from expo_jbm329.db.dialects.mysql import MySqlDialect
 from expo_jbm329.db.dialects.postgres import PostgresDialect
 from expo_jbm329.db.dialects.sqlite import SqliteDialect
-from expo_jbm329.services.connection_session_service import ConnectionState, connection_job_scopes
+from expo_jbm329.services.connection_session_service import (
+    ConnectionState,
+    connect_job_scope,
+    connection_job_scopes,
+)
 from expo_jbm329.utils.format_utils import fmt_int
+from expo_jbm329.workbench.controllers.connection_controller import SchemaLoadRequest
 from expo_jbm329.workbench.controllers.schema_controller import SchemaController
 from tests.qt_stubs import StubTree
 
@@ -44,9 +49,24 @@ class StubSchemaMgr:
         self.entry = StubSchemaEntry()
         self.progress_cb = None
         self.runner = None
+        self.cache_valid = False
+        self.cleared: list[str] = []
+        self.committed: list[str] = []
 
-    def load_schema(self, conn, force_refresh=False, corr_id=None):
+    def fetch_schema(self, conn, corr_id=None):
         return self.entry
+
+    def commit_schema(self, conn, entry, *, is_current=None, corr_id=None):
+        if is_current is not None and not is_current():
+            return False
+        self.committed.append(conn)
+        return True
+
+    def is_cache_valid(self, conn):
+        return self.cache_valid
+
+    def clear_for(self, conn):
+        self.cleared.append(conn)
 
     def prefetch_columns_async(self, conn, corr_id=None):
         return None
@@ -58,13 +78,55 @@ class StubSchemaMgr:
         self.runner = fn
 
 
+_NO_RESULT = object()
+
+
 class DummyAsyncOps:
+    """Records operations and, unless ``auto_run`` is off, completes them at once like a finished job."""
+
     def __init__(self):
         self.operations: list[dict[str, object]] = []
+        self.auto_run = True
 
     def run_operation(self, **kwargs):
         self.operations.append(kwargs)
+        if self.auto_run:
+            self.complete(kwargs)
         return SimpleNamespace()
+
+    @staticmethod
+    def complete(operation, result=_NO_RESULT):
+        value = operation["work"]() if result is _NO_RESULT else result
+        stale_check = operation.get("stale_check")
+        if stale_check is None or not stale_check():
+            operation["on_result"](value)
+        on_finished = operation.get("on_finished")
+        if on_finished is not None:
+            on_finished()
+
+
+class LoadOutcome:
+    def __init__(self):
+        self.loaded = 0
+        self.failures: list[Exception] = []
+
+    def on_loaded(self):
+        self.loaded += 1
+
+
+def load(ctrl, name="Conn1", *, force_refresh=False, is_current=lambda: True):
+    outcome = LoadOutcome()
+    ctrl.load_schema_tree(
+        SchemaLoadRequest(
+            connection_name=name,
+            force_refresh=force_refresh,
+            scope=connect_job_scope(name),
+            is_current=is_current,
+            on_loaded=outcome.on_loaded,
+            on_failed=outcome.failures.append,
+        )
+    )
+    return outcome
 
 
 class DummyJobMgr:
@@ -99,6 +161,7 @@ def make_ctrl(resolve_dialect=None, open_object_properties=None, states=None):
         get_current_connection=lambda: "Conn1",
         connection_state=lambda name: (states or {}).get(name, ConnectionState.CONNECTED),
         connect_connection=connect_connection,
+        refresh_connection=MagicMock(),
         disconnect_connection=disconnect_connection,
         restore_baseline_status=restore_baseline_status,
         dialogs=dialogs,
@@ -145,38 +208,167 @@ def test_prefetch_jobs_run_in_the_connection_scope_cancelled_by_teardown():
     assert scope in connection_job_scopes("Conn1")
 
 
-def test_refresh_cancels_only_the_connection_schema_work():
-    ctrl, tree, *_ = make_ctrl()
+def test_refresh_cancels_the_connection_schema_work_and_delegates_to_the_owner():
+    ctrl, _, _, _, _, dialogs, _, _ = make_ctrl()
     ctrl.refresh_connections(["Conn1"])
 
     ctrl.refresh_current_schema()
 
     assert ctrl._job_mgr.cancelled_scopes == ["db:schema:Conn1", "db:prefetch:Conn1"]
-    assert tree.topLevelItem(0).child(0).text(0) == "TestDB"
+    refresh = ctrl._refresh_connection
+    refresh.assert_called_once()
+    name, on_failed = refresh.call_args.args
+    assert name == "Conn1"
+    on_failed(OSError("server went away"))
+    assert dialogs.critical.call_args.kwargs["text"] == "Could not load schema. \n\nserver went away"
 
 
 def test_load_schema_tree_builds_schema_nodes():
     ctrl, tree, schema_mgr, inserted_sql, status_msgs, dialogs, *_ = make_ctrl()
 
     ctrl.refresh_connections(["Conn1"])
-    ctrl.load_schema_tree("Conn1")
+    outcome = load(ctrl)
 
     root = tree.topLevelItem(0)
     db_item = root.child(0)
     assert db_item.text(0) == "TestDB"
     assert db_item.childCount() == 2
     assert status_msgs[-1][0] == "Finished loading schema"
+    assert outcome.loaded == 1
+    assert outcome.failures == []
+    assert schema_mgr.committed == ["Conn1"]
+
+
+def test_load_schema_tree_runs_in_the_background_without_blocking_the_window(monkeypatch):
+    from PyQt6.QtWidgets import QApplication
+
+    process_events = MagicMock()
+    override_cursor = MagicMock()
+    monkeypatch.setattr(QApplication, "processEvents", process_events)
+    monkeypatch.setattr(QApplication, "setOverrideCursor", override_cursor)
+    ctrl, tree, *_ = make_ctrl()
+    ctrl._async_ops.auto_run = False
+    ctrl.refresh_connections(["Conn1"])
+
+    outcome = load(ctrl)
+
+    operation = ctrl._async_ops.operations[-1]
+    assert operation["scope"] == "db:connect:Conn1"
+    assert operation["runner"] == "thread"
+    assert operation["foreground"] is False
+    assert outcome.loaded == 0
+    assert tree.topLevelItem(0).childCount() == 0
+    process_events.assert_not_called()
+    override_cursor.assert_not_called()
+
+    ctrl._async_ops.complete(operation)
+
+    assert outcome.loaded == 1
+    assert tree.topLevelItem(0).childCount() == 1
+
+
+def test_load_schema_tree_shows_a_valid_cache_without_a_job():
+    ctrl, tree, schema_mgr, *_ = make_ctrl()
+    schema_mgr.cache_valid = True
+    ctrl.refresh_connections(["Conn1"])
+
+    outcome = load(ctrl)
+
+    assert ctrl._async_ops.operations == []
+    assert outcome.loaded == 1
+    assert tree.topLevelItem(0).childCount() == 1
+
+
+def test_load_schema_tree_force_refresh_discards_the_cache():
+    ctrl, _, schema_mgr, *_ = make_ctrl()
+    schema_mgr.cache_valid = True
+    ctrl.refresh_connections(["Conn1"])
+
+    outcome = load(ctrl, force_refresh=True)
+
+    assert schema_mgr.cleared == ["Conn1"]
+    assert len(ctrl._async_ops.operations) == 1
+    assert outcome.loaded == 1
+
+
+def test_load_schema_tree_reports_the_original_failure():
+    ctrl, tree, schema_mgr, *_ = make_ctrl()
+    error = ConnectionError("Login failed")
+    schema_mgr.fetch_schema = MagicMock(side_effect=error)
+    ctrl.refresh_connections(["Conn1"])
+
+    outcome = load(ctrl)
+
+    assert outcome.failures == [error]
+    assert outcome.loaded == 0
+    assert schema_mgr.committed == []
+    assert tree.topLevelItem(0).childCount() == 0
+
+
+@pytest.mark.parametrize("ending", ["cancelled", "worker_error", "no_result"])
+def test_load_schema_tree_fails_a_job_that_ends_without_a_schema(ending):
+    ctrl, *_ = make_ctrl()
+    ctrl._async_ops.auto_run = False
+    ctrl.refresh_connections(["Conn1"])
+    outcome = load(ctrl)
+    operation = ctrl._async_ops.operations[-1]
+
+    if ending == "cancelled":
+        ctrl._async_ops.complete(operation, result=None)
+    else:
+        if ending == "worker_error":
+            operation["on_error"]("Traceback ...")
+        operation["on_finished"]()
+
+    assert outcome.loaded == 0
+    assert len(outcome.failures) == 1
+    assert isinstance(outcome.failures[0], RuntimeError)
+
+
+def test_load_schema_tree_discards_a_result_that_became_stale():
+    ctrl, tree, schema_mgr, *_ = make_ctrl()
+    ctrl._async_ops.auto_run = False
+    ctrl.refresh_connections(["Conn1"])
+    current = {"value": True}
+    outcome = load(ctrl, is_current=lambda: current["value"])
+    operation = ctrl._async_ops.operations[-1]
+
+    current["value"] = False
+    ctrl._async_ops.complete(operation)
+    operation["on_error"]("Traceback ...")
+
+    assert outcome.loaded == 0
+    assert outcome.failures == []
+    assert schema_mgr.committed == []
+    assert tree.topLevelItem(0).childCount() == 0
+
+
+def test_load_schema_tree_discards_a_load_superseded_by_a_newer_one():
+    ctrl, tree, schema_mgr, *_ = make_ctrl()
+    ctrl._async_ops.auto_run = False
+    ctrl.refresh_connections(["Conn1"])
+    first = load(ctrl)
+    second = load(ctrl)
+    first_operation, second_operation = ctrl._async_ops.operations
+
+    ctrl._async_ops.complete(first_operation)
+    assert (first.loaded, first.failures) == (0, [])
+    assert tree.topLevelItem(0).childCount() == 0
+
+    ctrl._async_ops.complete(second_operation)
+    assert second.loaded == 1
+    assert schema_mgr.committed == ["Conn1"]
 
 
 @pytest.mark.parametrize(
-    ("state", "icon", "bold"),
+    ("state", "icon", "bold", "label"),
     [
-        (ConnectionState.CONNECTED, "connected", True),
-        (ConnectionState.CONNECTING, "disconnected", False),
-        (ConnectionState.DISCONNECTED, "disconnected", False),
+        (ConnectionState.CONNECTED, "connected", True, "Conn1"),
+        (ConnectionState.CONNECTING, "disconnected", False, "Conn1 (connecting…)"),
+        (ConnectionState.DISCONNECTED, "disconnected", False, "Conn1"),
     ],
 )
-def test_connection_nodes_render_owner_state(state, icon, bold):
+def test_connection_nodes_render_owner_state(state, icon, bold, label):
     states = {"Conn1": state}
     ctrl, tree, *_ = make_ctrl(states=states)
     icons = ctrl._icon_service
@@ -187,13 +379,27 @@ def test_connection_nodes_render_owner_state(state, icon, bold):
     assert node.data(0, Qt.ItemDataRole.UserRole)["connected"] is (state == ConnectionState.CONNECTED)
     assert icons.calls[-1] == icon
     assert node.font(0).bold() is bold
+    assert node.text(0) == label
+
+
+def test_connecting_label_is_removed_when_the_state_changes():
+    states = {"Conn1": ConnectionState.CONNECTING}
+    ctrl, tree, *_ = make_ctrl(states=states)
+    ctrl.refresh_connections(["Conn1"])
+    node = tree.topLevelItem(0)
+
+    for state in (ConnectionState.CONNECTED, ConnectionState.CONNECTING, ConnectionState.DISCONNECTED):
+        states["Conn1"] = state
+        ctrl.render_connection_state("Conn1")
+        assert node.text(0) == ("Conn1 (connecting…)" if state == ConnectionState.CONNECTING else "Conn1")
+    assert node.data(0, Qt.ItemDataRole.UserRole)["name"] == "Conn1"
 
 
 def test_render_connection_state_drops_children_only_when_disconnected():
     states = {"Conn1": ConnectionState.CONNECTING}
     ctrl, tree, *_ = make_ctrl(states=states)
     ctrl.refresh_connections(["Conn1"])
-    ctrl.load_schema_tree("Conn1")
+    load(ctrl, "Conn1")
     node = tree.topLevelItem(0)
 
     states["Conn1"] = ConnectionState.CONNECTED
@@ -214,7 +420,7 @@ def test_load_schema_tree_leaves_node_state_to_the_owner():
     ctrl, tree, *_ = make_ctrl(states=states)
     ctrl.refresh_connections(["Conn1"])
 
-    ctrl.load_schema_tree("Conn1")
+    load(ctrl, "Conn1")
 
     node = tree.topLevelItem(0)
     assert node.childCount() == 1
@@ -226,22 +432,27 @@ def test_load_schema_tree_discards_schema_loaded_after_disconnect():
     states = {"Conn1": ConnectionState.CONNECTING}
     ctrl, tree, schema_mgr, *_ = make_ctrl(states=states)
     ctrl.refresh_connections(["Conn1"])
-    load_schema = schema_mgr.load_schema
+    fetch_schema = schema_mgr.fetch_schema
 
-    def load_then_disconnect(conn, force_refresh=False, corr_id=None):
+    def fetch_then_disconnect(conn, corr_id=None):
         states[conn] = ConnectionState.DISCONNECTED
-        return load_schema(conn, force_refresh=force_refresh, corr_id=corr_id)
+        return fetch_schema(conn, corr_id=corr_id)
 
-    schema_mgr.load_schema = load_then_disconnect
+    schema_mgr.fetch_schema = fetch_then_disconnect
 
-    ctrl.load_schema_tree("Conn1")
+    outcome = load(ctrl, is_current=lambda: states["Conn1"] != ConnectionState.DISCONNECTED)
 
     assert tree.topLevelItem(0).childCount() == 0
+    assert (outcome.loaded, outcome.failures) == (0, [])
 
 
 @pytest.mark.parametrize(
     ("state", "action"),
-    [(ConnectionState.CONNECTED, "Disconnect"), (ConnectionState.DISCONNECTED, "Connect")],
+    [
+        (ConnectionState.CONNECTED, "Disconnect"),
+        (ConnectionState.CONNECTING, "Disconnect"),
+        (ConnectionState.DISCONNECTED, "Connect"),
+    ],
 )
 def test_connection_menu_follows_owner_state(monkeypatch, state, action):
     from PyQt6.QtCore import QPoint
@@ -271,7 +482,7 @@ def test_item_expanded_uses_cache():
     ctrl, tree, schema_mgr, inserted_sql, status_msgs, dialogs, *_ = make_ctrl()
 
     ctrl.refresh_connections(["Conn1"])
-    ctrl.load_schema_tree("Conn1")
+    load(ctrl, "Conn1")
     tbl_item = tree.topLevelItem(0).child(0).child(0).child(0)
 
     ctrl._on_item_expanded(tbl_item)
@@ -287,7 +498,7 @@ def test_double_click_table_inserts_select(monkeypatch):
     ctrl, tree, schema_mgr, inserted_sql, *_ = make_ctrl()
 
     ctrl.refresh_connections(["Conn1"])
-    ctrl.load_schema_tree("Conn1")
+    load(ctrl, "Conn1")
     tbl_item = tree.topLevelItem(0).child(0).child(0).child(0)
 
     ctrl._on_item_double_clicked(tbl_item)
@@ -299,7 +510,7 @@ def test_double_click_table_inserts_select(monkeypatch):
 def test_insert_select_columns_uses_single_indent_for_projected_columns(monkeypatch):
     ctrl, tree, schema_mgr, inserted_sql, *_ = make_ctrl()
     ctrl.refresh_connections(["Conn1"])
-    ctrl.load_schema_tree("Conn1")
+    load(ctrl, "Conn1")
     tbl_item = tree.topLevelItem(0).child(0).child(0).child(0)
 
     monkeypatch.setattr(
@@ -326,7 +537,7 @@ def test_reload_settings_updates_top_n():
 
 def _loaded_table_item(ctrl, tree):
     ctrl.refresh_connections(["Conn1"])
-    ctrl.load_schema_tree("Conn1")
+    load(ctrl, "Conn1")
     return tree.topLevelItem(0).child(0).child(0).child(0)
 
 
@@ -367,8 +578,8 @@ def test_build_drag_text_groups_items_per_connection():
     dialects = {"Conn1": MssqlDialect(), "Conn2": MySqlDialect()}
     ctrl, tree, *_ = make_ctrl(resolve_dialect=dialects.__getitem__)
     ctrl.refresh_connections(["Conn1", "Conn2"])
-    ctrl.load_schema_tree("Conn1")
-    ctrl.load_schema_tree("Conn2")
+    load(ctrl, "Conn1")
+    load(ctrl, "Conn2")
     item1 = tree.topLevelItem(0).child(0).child(0).child(0)
     item2 = tree.topLevelItem(1).child(0).child(0).child(0)
 
@@ -414,7 +625,7 @@ def test_select_menu_labels_are_dialect_aware(dialect, top_n, expected):
 def test_ansi_table_double_click_and_context_menu_queries(monkeypatch, dialect):
     ctrl, tree, schema_mgr, inserted_sql, *_ = make_ctrl(resolve_dialect=lambda _conn: dialect)
     ctrl.refresh_connections(["Conn1"])
-    ctrl.load_schema_tree("Conn1")
+    load(ctrl, "Conn1")
     tbl_item = tree.topLevelItem(0).child(0).child(0).child(0)
 
     meta = {"schema": "public", "name": "users", "type": "table"}
@@ -473,7 +684,7 @@ def test_properties_menu_uses_clicked_connection_and_supported_provider(monkeypa
     supported = not isinstance(dialect, AnsiDialect)
     ctrl, tree, *_ = make_ctrl(lambda _name: dialect, opened)
     ctrl.refresh_connections(["Clicked"])
-    ctrl.load_schema_tree("Clicked")
+    load(ctrl, "Clicked")
     item = tree.topLevelItem(0).child(0).child(0).child(0)
     item.setData(0, Qt.ItemDataRole.UserRole, {"type": kind, "schema": "dbo", "name": "Object"})
     tree.itemAt = lambda _pos: item

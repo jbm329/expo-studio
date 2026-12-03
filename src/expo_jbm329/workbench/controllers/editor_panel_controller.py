@@ -697,44 +697,6 @@ class EditorPanelController(QWidget):
             self.update_tab(tab)
         self.notify_active_tab_changed()
 
-    def activate_tab_for_connection(self, connection_name: str) -> EditorTab | None:
-        """Ensure a tab exists for the connection and make it active.
-
-        Args:
-            connection_name: The name of the connection to activate.
-
-        Returns:
-            The EditorTab that was activated, or None if activation failed.
-        """
-        tab = None
-
-        for t in self._tab_manager.iter_tabs():
-            if t.connection_name == connection_name:
-                tab = t
-                break
-
-        if tab is None:
-            tab = self.create_tab(connection_name=connection_name)
-
-        widget = self._widgets.get(tab.tab_id)
-        if not widget:
-            return tab
-
-        index = self._tab_widget.indexOf(widget)
-        if index < 0:
-            return tab
-
-        # Block signals
-        self._tab_widget.blockSignals(True)
-        try:
-            self._tab_widget.setCurrentIndex(index)
-        finally:
-            self._tab_widget.blockSignals(False)
-
-        self._tab_manager.set_active_tab(tab.tab_id)
-
-        return tab
-
     def create_and_activate_tab(self, connection_name: str) -> EditorTab:
         """Always create a new tab for a connection and activate it."""
         tab = self.create_tab(connection_name=connection_name)

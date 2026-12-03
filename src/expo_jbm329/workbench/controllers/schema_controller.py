@@ -9,14 +9,15 @@ retrieval and supports theme changes via icon updates.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import uuid
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QT_TR_NOOP, QPoint, Qt
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
-    QApplication,
     QMenu,
     QTreeWidgetItem,
     QWidget,
@@ -29,6 +30,7 @@ from expo_jbm329.db.base import (
     get_dialect,
     list_columns,
 )
+from expo_jbm329.db.core.errors import TR_UNKNOWN_DATABASE_FAIL, TR_UNKNOWN_DATABASE_FAIL_HINT
 from expo_jbm329.db.core.interfaces import ObjectPropertiesDialectProtocol
 from expo_jbm329.db.core.object_properties import SchemaObjectIdentity, SchemaObjectKind
 from expo_jbm329.db.dialects.ansi import AnsiDialect
@@ -52,12 +54,24 @@ if TYPE_CHECKING:
     from expo_jbm329.gui.dialogs.service.dialog_service import DialogService
     from expo_jbm329.gui.widgets.schema_tree_widget import SchemaTreeWidget
     from expo_jbm329.services.job_manager import JobManager
-    from expo_jbm329.services.schema_cache import SchemaCacheManager
+    from expo_jbm329.services.schema_cache import SchemaCacheEntry, SchemaCacheManager
     from expo_jbm329.workbench.controllers.async_operation_controller import (
         AsyncOperationController,
     )
+    from expo_jbm329.workbench.controllers.connection_controller import SchemaLoadRequest
     from expo_jbm329.workbench.controllers.editor_tab_manager import EditorTab
     from expo_jbm329.workbench.icon.icon_service import IconService
+
+
+@dataclass(frozen=True, slots=True)
+class _SchemaLoadFailure:
+    """A schema load failure carried from the worker to the UI thread.
+
+    Attributes:
+        error: The original error, kept so it can be translated for the user.
+    """
+
+    error: Exception
 
 
 class SchemaController:
@@ -81,6 +95,7 @@ class SchemaController:
     TR_COLUMNS_PLACEHOLDER = QT_TR_NOOP("(Columns …)")
     TR_COLUMNS_LOAD_FAILED = QT_TR_NOOP("(Could not load columns)")
     TR_PRELOADING_SCHEMA_STATUS = QT_TR_NOOP("Preloading schema… {done}/{total}")
+    TR_CONNECTING_NODE = QT_TR_NOOP("{connection} (connecting…)")
 
     @staticmethod
     def _tr(text: str) -> str:
@@ -101,9 +116,12 @@ class SchemaController:
         "_icon_service",
         "_insert_sql_into_tab",
         "_job_mgr",
+        "_load_sequence",
+        "_load_tokens",
         "_logger",
         "_open_object_properties",
         "_parent",
+        "_refresh_connection",
         "_resolve_dialect",
         "_restore_baseline_status",
         "_schema_mgr",
@@ -126,7 +144,8 @@ class SchemaController:
         icon_service: IconService,
         get_current_connection: Callable[[], str | None],
         connection_state: Callable[[str], ConnectionState],
-        connect_connection: Callable[[str], None],
+        connect_connection: Callable[[str, Callable[[Exception], None]], None],
+        refresh_connection: Callable[[str, Callable[[Exception], None]], None],
         disconnect_connection: Callable[[str], None],
         restore_baseline_status: Callable[[], None],
         dialogs: DialogService | None = None,
@@ -149,7 +168,11 @@ class SchemaController:
             get_current_connection: Callback to get current connection.
             connection_state: Query returning the connection owner's state for
                 a connection. Connection nodes render from it.
-            connect_connection: Callback to connect a connection.
+            connect_connection: Starts connecting a connection; the second
+                argument is called with the error if the attempt fails.
+            refresh_connection: Starts reloading a connected connection's
+                schema; the second argument is called with the error after a
+                failed reload has disconnected the connection.
             disconnect_connection: Callback to disconnect a connection.
             restore_baseline_status: Callback to restore baseline status.
             dialogs: Dialog service, defaults to QtDialogService.
@@ -171,7 +194,11 @@ class SchemaController:
         self._get_current_connection = get_current_connection
         self._connection_state = connection_state
         self._connect_connection = connect_connection
+        self._refresh_connection = refresh_connection
         self._disconnect_connection = disconnect_connection
+        # Each schema load takes a token; only the latest load per connection may show its result.
+        self._load_sequence = itertools.count(1)
+        self._load_tokens: dict[str, int] = {}
         self._restore_baseline_status = restore_baseline_status
         self._dialogs = dialogs if dialogs is not None else QtDialogService()
         self._resolve_dialect = resolve_dialect if resolve_dialect is not None else get_dialect
@@ -423,11 +450,12 @@ class SchemaController:
         return self._connection_nodes_by_name().get(connection_name)
 
     def _render_connection_node(self, item: QTreeWidgetItem, connection_name: str) -> None:
-        """Render a connection node's state, icon and font from the connection owner.
+        """Render a connection node's state, label, icon and font from the connection owner.
 
         This is the only place that decides how a connection node shows its
-        state. A disconnected node also drops its schema children; a connecting
-        or connected node keeps the children the schema load created.
+        state. A connecting node is labeled as connecting. A disconnected node
+        also drops its schema children; a connecting or connected node keeps
+        the children the schema load created.
 
         Args:
             item: The top-level connection node.
@@ -443,6 +471,10 @@ class SchemaController:
                 Qt.ItemDataRole.UserRole,
                 {**meta, "connected": connected},
             )
+        if state == ConnectionState.CONNECTING:
+            item.setText(0, translate_fmt("SchemaController", self.TR_CONNECTING_NODE, connection=connection_name))
+        else:
+            item.setText(0, connection_name)
         item.setIcon(0, self._icon_service.get("connected" if connected else "disconnected"))
 
         font = item.font(0)
@@ -492,153 +524,184 @@ class SchemaController:
     # ==================================================================
     # Load & refresh schema
     # ==================================================================
-    def load_schema_tree(self, connection_name: str, force_refresh: bool = False, corr_id: str | None = None) -> None:
-        """Load the schema tree for a connection.
+    def load_schema_tree(self, request: SchemaLoadRequest) -> None:
+        """Load and show a connection's schema without blocking the window.
 
-        Failures are logged and re-raised without changing the connection's
-        state or showing a message; the caller tears down and reports.
+        A valid cached schema is shown at once. Otherwise the database is
+        queried in the request's job scope, and the result is stored and shown
+        on the UI thread. Exactly one of the request's callbacks runs, unless
+        the request becomes stale or a newer load for the same connection
+        supersedes it first; such results are discarded.
 
         Args:
-            connection_name: The name of the connection.
-            force_refresh: Whether to force a refresh.
-            corr_id: The correlation ID for the operation.
-
-        Raises:
-            AttributeError, ConnectionError, OSError, LookupError, RuntimeError,
-            TypeError, ValueError: If the schema could not be loaded.
+            request: The load to start.
         """
-        if corr_id is None:
-            corr_id = uuid.uuid4().hex
+        connection_name = request.connection_name
+        corr_id = uuid.uuid4().hex
+        token = next(self._load_sequence)
+        self._load_tokens[connection_name] = token
 
-        if not connection_name:
-            self._logger.debug("SchemaController: load schema tree aborted: empty connection name.")
-            return
+        def is_stale() -> bool:
+            return self._load_tokens.get(connection_name) != token or not request.is_current()
 
         self._logger.info(
-            "SchemaController: loading schema (conn=%s, force_refresh=%s, corr=%s)",
+            "SchemaController: loading schema (conn=%s, force_refresh=%s, scope=%s, corr=%s)",
             connection_name,
-            force_refresh,
+            request.force_refresh,
+            request.scope,
             corr_id,
         )
 
+        if request.force_refresh:
+            self._schema_mgr.clear_for(connection_name)
+        elif self._schema_mgr.is_cache_valid(connection_name):
+            cached = self._schema_mgr.get_cache_for(connection_name)
+            if cached is not None:
+                self._show_schema(connection_name, cached, corr_id)
+                request.on_loaded()
+                return
+
         self._set_status(self._tr(self.TR_LOADING_SCHEMA_STATUS), 1500)
-        QApplication.processEvents()
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        handled = False
 
-        try:
-            entry = self._schema_mgr.load_schema(connection_name, force_refresh=force_refresh, corr_id=corr_id)
-
-            if self._connection_state(connection_name) == ConnectionState.DISCONNECTED:
-                # A disconnect while the schema loaded wins; showing the result would revive the node.
-                self._logger.info(
-                    "SchemaController: schema load discarded, connection disconnected (conn=%s, corr=%s)",
-                    connection_name,
-                    corr_id,
+        def work(
+            *, cancel_cb: Callable[[], bool] | None = None, **_context: object
+        ) -> SchemaCacheEntry | _SchemaLoadFailure | None:
+            if cancel_cb is not None and cancel_cb():
+                return None
+            try:
+                return self._schema_mgr.fetch_schema(connection_name, corr_id=corr_id)
+            except (
+                AttributeError,
+                ConnectionError,
+                FileNotFoundError,
+                IndexError,
+                KeyError,
+                LookupError,
+                OSError,
+                RuntimeError,
+                TypeError,
+                ValueError,
+            ) as exc:
+                # Returned instead of raised so the UI thread can translate the original database error.
+                self._logger.exception(
+                    "SchemaController: schema load failed (conn=%s, corr=%s)", connection_name, corr_id
                 )
-                return
+                return _SchemaLoadFailure(exc)
 
-            root_item = self._find_connection_node(connection_name)
-            if root_item is None:
-                return
+        def on_result(outcome: SchemaCacheEntry | _SchemaLoadFailure | None) -> None:
+            nonlocal handled
+            if outcome is None:
+                request.on_failed(self._unexpected_load_error())
+            elif isinstance(outcome, _SchemaLoadFailure):
+                request.on_failed(outcome.error)
+            elif self._schema_mgr.commit_schema(
+                connection_name, outcome, is_current=lambda: not is_stale(), corr_id=corr_id
+            ):
+                self._show_schema(connection_name, outcome, corr_id)
+                request.on_loaded()
+            # Set last so a raising handler still lets on_finished end the load.
+            handled = True
 
-            root_item.takeChildren()
+        def on_error(_traceback: str) -> None:
+            nonlocal handled
+            handled = True
+            if not is_stale():
+                request.on_failed(self._unexpected_load_error())
 
-            meta = root_item.data(0, Qt.ItemDataRole.UserRole)
+        def on_finished() -> None:
+            # A job that ends without a result must not leave the connection loading forever.
+            if not handled and not is_stale():
+                request.on_failed(self._unexpected_load_error())
 
-            # Node state follows the connection owner; the schema load only adds children.
-            root_item.setData(
-                0,
-                Qt.ItemDataRole.UserRole,
-                {
-                    **meta,
-                    "db_name": entry.db_name,
-                },
-            )
+        self._async_ops.run_operation(
+            runner="thread",
+            work=work,
+            on_result=on_result,
+            on_error=on_error,
+            on_finished=on_finished,
+            stale_check=is_stale,
+            busy_message=self._tr(self.TR_LOADING_SCHEMA_STATUS),
+            operation_name=self._tr(self.TR_LOADING_SCHEMA_STATUS),
+            scope=request.scope,
+            show_overlay=False,
+            indeterminate=True,
+            cancelable=True,
+            foreground=False,
+            show_status_progress=False,
+            show_started_in_status=False,
+            suppress_error_dialog=True,
+            corr_id=corr_id,
+        )
 
-            db_item = QTreeWidgetItem([entry.db_name])
-            db_item.setData(
-                0,
-                Qt.ItemDataRole.UserRole,
-                {"type": "database", "name": entry.db_name},
-            )
-            db_item.setIcon(0, self._icon_service.get("database"))
-            root_item.addChild(db_item)
+    def _show_schema(self, connection_name: str, entry: SchemaCacheEntry, corr_id: str) -> None:
+        """Replace a connection node's children with a loaded schema and start column prefetch.
 
-            tables_group = self._create_group_item(self._tr(self.TR_TABLES_GROUP), "tables")
-            views_group = self._create_group_item(self._tr(self.TR_VIEWS_GROUP), "views")
-            db_item.addChildren([tables_group, views_group])
+        Node state follows the connection owner; the schema only adds children.
 
-            # Tables
-            tbl_count = 0
-            for tbl in entry.tables:
-                sch, name = tbl["schema"], tbl["name"]
-                tables_group.addChild(self._create_object_item("table", sch, name))
-                tbl_count += 1
+        Args:
+            connection_name: The connection whose schema was loaded.
+            entry: The loaded schema.
+            corr_id: The correlation ID of the load.
+        """
+        root_item = self._find_connection_node(connection_name)
+        if root_item is None:
+            return
 
-            # Views
-            vw_count = 0
-            for vw in entry.views:
-                sch, name = vw["schema"], vw["name"]
-                views_group.addChild(self._create_object_item("view", sch, name))
-                vw_count += 1
+        root_item.takeChildren()
 
-            self._tree.expandItem(root_item)
+        meta = root_item.data(0, Qt.ItemDataRole.UserRole)
+        root_item.setData(0, Qt.ItemDataRole.UserRole, {**meta, "db_name": entry.db_name})
 
-            # Build initial autocomplete (empty cols until bulk finishes)
-            self._logger.debug(
-                "SchemaController: building initial autocomplete (conn=%s, db=%s, tables=%s, views=%s, corr=%s)",
-                connection_name,
-                entry.db_name,
-                fmt_int(tbl_count),
-                fmt_int(vw_count),
-                corr_id,
-            )
+        db_item = QTreeWidgetItem([entry.db_name])
+        db_item.setData(
+            0,
+            Qt.ItemDataRole.UserRole,
+            {"type": "database", "name": entry.db_name},
+        )
+        db_item.setIcon(0, self._icon_service.get("database"))
+        root_item.addChild(db_item)
 
-            # Async prefetch
-            self._logger.debug(
-                "SchemaController: prefetch columns async requested (conn=%s, corr=%s).", connection_name, corr_id
-            )
-            self._schema_mgr.prefetch_columns_async(connection_name, corr_id=corr_id)
+        tables_group = self._create_group_item(self._tr(self.TR_TABLES_GROUP), "tables")
+        views_group = self._create_group_item(self._tr(self.TR_VIEWS_GROUP), "views")
+        db_item.addChildren([tables_group, views_group])
 
-            self._set_status(self._tr(self.TR_SCHEMA_DONE_STATUS), 4000)
-            self._logger.info(
-                "SchemaController: schema loaded (conn=%s, db=%s, tables=%s, views=%s, corr=%s)",
-                connection_name,
-                entry.db_name,
-                fmt_int(tbl_count),
-                fmt_int(vw_count),
-                corr_id,
-            )
+        for tbl in entry.tables:
+            tables_group.addChild(self._create_object_item("table", tbl["schema"], tbl["name"]))
 
-        except (
-            AttributeError,
-            ConnectionError,
-            FileNotFoundError,
-            IndexError,
-            KeyError,
-            LookupError,
-            OSError,
-            RuntimeError,
-            TypeError,
-            ValueError,
-        ):
-            # The caller decides the connection's fate and reports the error after it.
-            self._logger.exception("SchemaController: schema load failed (conn=%s, corr=%s)", connection_name, corr_id)
-            raise
+        for vw in entry.views:
+            views_group.addChild(self._create_object_item("view", vw["schema"], vw["name"]))
 
-        finally:
-            QApplication.restoreOverrideCursor()
+        self._tree.expandItem(root_item)
+
+        self._logger.debug(
+            "SchemaController: prefetch columns async requested (conn=%s, corr=%s).", connection_name, corr_id
+        )
+        self._schema_mgr.prefetch_columns_async(connection_name, corr_id=corr_id)
+
+        self._set_status(self._tr(self.TR_SCHEMA_DONE_STATUS), 4000)
+        self._logger.info(
+            "SchemaController: schema loaded (conn=%s, db=%s, tables=%s, views=%s, corr=%s)",
+            connection_name,
+            entry.db_name,
+            fmt_int(len(entry.tables)),
+            fmt_int(len(entry.views)),
+            corr_id,
+        )
+
+    @staticmethod
+    def _unexpected_load_error() -> RuntimeError:
+        """Return the failure reported when a schema job ended without a usable result."""
+        return RuntimeError(f"{TR_UNKNOWN_DATABASE_FAIL}\n\n{TR_UNKNOWN_DATABASE_FAIL_HINT}")
 
     def refresh_current_schema(self) -> None:
-        """Refresh schema for the currently selected connection.
+        """Reload the schema of the active tab's connection in the background.
 
         This is the public entry point used by UI actions such as toolbar refresh.
         A failed reload disconnects the connection before the error is shown,
         because its schema browser and autocomplete can no longer be trusted.
         """
         conn = self._get_current_connection()
-
-        corr_id = uuid.uuid4().hex
 
         if not conn:
             self._logger.debug("SchemaController: refresh skipped (no active connection)")
@@ -650,22 +713,7 @@ class SchemaController:
         for scope in (schema_job_scope(conn), prefetch_job_scope(conn)):
             self._job_mgr.cancel_scope(scope)
 
-        try:
-            self.load_schema_tree(conn, force_refresh=True, corr_id=corr_id)
-        except (
-            AttributeError,
-            ConnectionError,
-            FileNotFoundError,
-            IndexError,
-            KeyError,
-            LookupError,
-            OSError,
-            RuntimeError,
-            TypeError,
-            ValueError,
-        ) as exc:
-            self._disconnect_connection(conn)
-            self._report_schema_error(exc, conn)
+        self._refresh_connection(conn, lambda error: self._report_schema_error(error, conn))
 
     # ==================================================================
     # Tree builders
@@ -849,8 +897,9 @@ class SchemaController:
         if not name:
             return
 
+        connection_name = str(name)
         try:
-            self._connect_connection(str(name))
+            self._connect_connection(connection_name, lambda error: self._report_schema_error(error, connection_name))
         except (
             AttributeError,
             ConnectionError,
@@ -863,9 +912,8 @@ class SchemaController:
             TypeError,
             ValueError,
         ) as exc:
-            # The connection owner has already torn the failed session down,
-            # so the modal message cannot interleave with a pending connect.
-            self._report_schema_error(exc, str(name))
+            # A connect refused before it started, for example during shutdown, changes no state.
+            self._report_schema_error(exc, connection_name)
 
     def _on_disconnect_requested(self, item: QTreeWidgetItem) -> None:
         """Handle disconnect request for a connection node.
@@ -897,13 +945,14 @@ class SchemaController:
         if not isinstance(name_obj, str):
             return
         name = name_obj
-        connected = self._connection_state(name) == ConnectionState.CONNECTED
+        # A connecting connection offers Disconnect, which cancels the attempt.
+        is_open = self._connection_state(name) != ConnectionState.DISCONNECTED
 
         self._logger.debug(
-            "SchemaController: context menu requested (type=%s, obj=%s, connected=%s)",
+            "SchemaController: context menu requested (type=%s, obj=%s, open=%s)",
             meta.get("type"),
             name,
-            connected,
+            is_open,
         )
 
         menu = QMenu(self._parent)
@@ -916,7 +965,7 @@ class SchemaController:
         if viewport is None:
             return
 
-        if connected:
+        if is_open:
             act_disconnect = menu.addAction(self._tr(self.TR_DISCONNECT))
             chosen = menu.exec(viewport.mapToGlobal(pos))
             if chosen == act_disconnect:

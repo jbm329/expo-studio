@@ -3676,48 +3676,47 @@ Vänligen se loggfil för mer information.</translation>
     </message>
     <message>
         <location filename="../../db/core/errors.py" line="228" />
-        <source>Loading schema…</source>
-        <translation>Laddar schema…</translation>
-    </message>
-    <message>
-        <location filename="../../db/core/errors.py" line="229" />
         <source>Schema ready.</source>
         <translation>Schema klart.</translation>
     </message>
     <message>
-        <location filename="../../services/schema_cache.py" line="188" />
+        <location filename="../../services/schema_cache.py" line="187" />
         <source>Settings for schema cache updated.</source>
         <translation>Inställningarna för schemacachen har uppdaterats.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="20" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="20" />
         <source>Object properties retrieval did not complete.</source>
         <translation>Hämtningen av objektegenskaper slutfördes inte.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="21" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="21" />
         <source>Object properties query returned no result set.</source>
         <translation>Frågan om objektegenskaper returnerade ingen resultatuppsättning.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="22" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="22" />
         <source>The object does not exist or is not visible in the selected database.</source>
         <translation>Objektet finns inte eller är inte synligt i den valda databasen.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="23" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="23" />
         <source>Object columns are no longer available or are not visible.</source>
         <translation>Objektets kolumner är inte längre tillgängliga eller är inte synliga.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="24" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="24" />
         <source>The object changed while its properties were being loaded.</source>
         <translation>Objektet ändrades medan dess egenskaper lästes in.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="25" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="25" />
         <source>The object changed while its properties were being loaded. Retry the request.</source>
         <translation>Objektet ändrades medan dess egenskaper lästes in. Försök igen.</translation>
+    </message>
+    <message>
+        <source>Loading schema…</source>
+        <translation type="vanished">Laddar schema…</translation>
     </message>
 </context><context>
     <name>DerivedColumnController</name>
@@ -4386,17 +4385,17 @@ Fortsätt?</translation>
 </context><context>
     <name>EditorTabManager</name>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="76" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="74" />
         <source>Query</source>
         <translation>Fråga</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="77" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="75" />
         <source>no connection</source>
         <translation>ingen anslutning</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="78" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="76" />
         <source>disconnected</source>
         <translation>ej ansluten</translation>
     </message>
@@ -10954,47 +10953,47 @@ Tid: {sec:.2f}s{sample}</translation>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="85" />
         <source>Connect</source>
         <translation>Anslut</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="86" />
         <source>Properties</source>
         <translation>Egenskaper</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="87" />
         <source>Disconnect</source>
         <translation>Koppla ifrån</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="88" />
         <source>Loading schema…</source>
         <translation>Laddar schema…</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="89" />
         <source>Tables</source>
         <translation>Tabeller</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="90" />
         <source>Views</source>
         <translation>Vyer</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="91" />
         <source>Finished loading schema</source>
         <translation>Slutförde laddning av schema</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="78" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="92" />
         <source>Failure</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="79" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="93" />
         <source>Could not load schema. 
 
 {error}</source>
@@ -11003,34 +11002,39 @@ Tid: {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="80" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="94" />
         <source>Failed to load schema</source>
         <translation>Misslyckades med att ladda schema</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="81" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="95" />
         <source>(Columns …)</source>
         <translation>(Kolumner …)</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="82" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="96" />
         <source>(Could not load columns)</source>
         <translation>(Kunde inte läsa in kolumner)</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="83" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="97" />
         <source>Preloading schema… {done}/{total}</source>
         <translation>Förladdar schema… {done}/{total}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/schema_controller.py" line="98" />
+        <source>{connection} (connecting…)</source>
+        <translation>{connection} (ansluter…)</translation>
     </message>
 </context><context>
     <name>SchemaObjectPropertiesController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="53" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="53" />
         <source>Load object properties</source>
         <translation>Läs in objektegenskaper</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="54" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="54" />
         <source>Could not load properties.
 
 {error}</source>
@@ -11039,174 +11043,174 @@ Tid: {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="55" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="55" />
         <source>Properties loading did not complete.</source>
         <translation>Inläsningen av egenskaper slutfördes inte.</translation>
     </message>
 </context><context>
     <name>SchemaObjectPropertiesDialog</name>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="49" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="49" />
         <source>Only metadata visible to your database user is shown.</source>
         <translation>Endast metadata som är synliga för din databasanvändare visas.</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="66" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="56" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="66" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="56" />
         <source>Description</source>
         <translation>Beskrivning</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="72" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="61" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="72" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="61" />
         <source>Column</source>
         <translation>Kolumn</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="62" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="62" />
         <source>Data type</source>
         <translation>Datatyp</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="63" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="63" />
         <source>Nullable</source>
         <translation>Tillåter NULL</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="64" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="64" />
         <source>Default</source>
         <translation>Standardvärde</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="78" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="71" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="65" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="78" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="71" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="65" />
         <source>Constraints</source>
         <translation>Villkor</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="68" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="68" />
         <source>Property</source>
         <translation>Egenskap</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="68" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="68" />
         <source>Value</source>
         <translation>Värde</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="70" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="70" />
         <source>Name</source>
         <translation>Namn</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="73" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="73" />
         <source>References</source>
         <translation>Referenser</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="74" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="74" />
         <source>Definition</source>
         <translation>Definition</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="76" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="76" />
         <source>Columns</source>
         <translation>Kolumner</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="77" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="77" />
         <source>Extended properties</source>
         <translation>Utökade egenskaper</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="92" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="92" />
         <source>Retry</source>
         <translation>Försök igen</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="95" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="95" />
         <source>Copy selected cells</source>
         <translation>Kopiera markerade celler</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="103" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="103" />
         <source>Properties (table: {name})</source>
         <translation>Egenskaper (tabell: {name})</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="105" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="105" />
         <source>Properties (view: {name})</source>
         <translation>Egenskaper (vy: {name})</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="133" />
         <source>Yes</source>
         <translation>Ja</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="133" />
         <source>No</source>
         <translation>Nej</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="136" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="136" />
         <source>Not set</source>
         <translation>Inte angivet</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="137" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="137" />
         <source>Not applicable</source>
         <translation>Inte tillämpligt</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="138" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="138" />
         <source>Not supported</source>
         <translation>Stöds inte</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="139" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="139" />
         <source>Unavailable</source>
         <translation>Inte tillgängligt</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="144" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="144" />
         <source>Primary key</source>
         <translation>Primärnyckel</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="145" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="145" />
         <source>Foreign key</source>
         <translation>Främmande nyckel</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="146" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="146" />
         <source>Unique</source>
         <translation>Unikt</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="208" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="147" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="208" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="147" />
         <source>Check</source>
         <translation>Kontrollvillkor</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="153" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="153" />
         <source>Loading properties...</source>
         <translation>Läser in egenskaper...</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="172" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="172" />
         <source>The connection changed. Close this dialog and reopen Properties.</source>
         <translation>Anslutningen har ändrats. Stäng dialogrutan och öppna Egenskaper igen.</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="245" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="245" />
         <source>Identity</source>
         <translation>Identitet</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="246" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="246" />
         <source>Generated</source>
         <translation>Genererad</translation>
     </message>

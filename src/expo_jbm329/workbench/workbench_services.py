@@ -461,6 +461,7 @@ class WorkbenchServices:
             set_status=ui.set_status,
             icon_service=icon_service,
             connect_connection=connections.connect,
+            refresh_connection=connections.refresh,
             disconnect_connection=connections.disconnect,
             # Refresh must not reopen a connection the user disconnected.
             get_current_connection=editor_tab_manager.get_runnable_connection_for_active_tab,
@@ -477,9 +478,6 @@ class WorkbenchServices:
         # - SchemaController owns schema tree rendering
         # - WorkbenchServices wire them together
         # ============================================================
-        def refresh_schema_connections() -> None:
-            schema.refresh_connections(connections.get_connection_names())
-
         wire_connection_state(
             connections=connections,
             editor_tab_manager=editor_tab_manager,
@@ -487,11 +485,8 @@ class WorkbenchServices:
             schema=schema,
         )
 
-        # Rebuild schema tree when connection list changes
-        connections.on_connection_list_changed(refresh_schema_connections)
-
-        # Initial schema tree build (no active connection)
-        refresh_schema_connections()
+        # Initial schema tree build; the connection editor rebuilds it after saving.
+        schema.refresh_connections(connections.get_connection_names())
 
         connections.bind_schema_loader(loader=schema.load_schema_tree)
 

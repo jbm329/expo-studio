@@ -176,38 +176,77 @@ def test_batch_status_uses_db_errors_formatting_wrapper(monkeypatch):
     )
 
 
-def test_load_schema_uses_cache_and_status():
-    mgr, rec = make_manager()
-    mgr.reload_settings({"schema_cache": {"ttl_seconds": 300}})
+def _patch_schema_queries(monkeypatch: pytest.MonkeyPatch) -> None:
     import expo_jbm329.services.schema_cache as sc
 
-    sc.get_db_name = MagicMock(return_value="DB_Conn1")
-    sc.list_tables = MagicMock(return_value=[{"schema": "dbo", "name": "A"}])
-    sc.list_views = MagicMock(return_value=[{"schema": "dbo", "name": "V"}])
-
-    entry = mgr.load_schema("Conn1", force_refresh=True)
-
-    assert isinstance(entry, SchemaCacheEntry)
-    assert rec.status[0][1] == 4000
-    assert any(timeout == 0 for _, timeout in rec.status) is True
-    assert mgr.is_cache_valid("Conn1") is True
+    monkeypatch.setattr(sc, "get_db_name", MagicMock(return_value="DB_Conn1"))
+    monkeypatch.setattr(sc, "list_tables", MagicMock(return_value=[{"schema": "dbo", "name": "A"}]))
+    monkeypatch.setattr(sc, "list_views", MagicMock(return_value=None))
 
 
-def test_load_schema_returns_cached_entry_within_ttl():
+def _load(mgr: SchemaCacheManager, connection_name: str) -> SchemaCacheEntry:
+    entry = mgr.fetch_schema(connection_name)
+    mgr.commit_schema(connection_name, entry)
+    return entry
+
+
+def test_fetch_schema_reads_without_touching_cache_or_callbacks(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_schema_queries(monkeypatch)
     mgr, rec = make_manager()
-    mgr.reload_settings({"schema_cache": {"ttl_seconds": 300}})
-    import expo_jbm329.services.schema_cache as sc
 
-    sc.get_db_name = MagicMock(return_value="DB_Conn1")
-    sc.list_tables = MagicMock(return_value=[{"schema": "dbo", "name": "A"}])
-    sc.list_views = MagicMock(return_value=[])
+    entry = mgr.fetch_schema("Conn1", corr_id="c1")
 
-    first = mgr.load_schema("Conn1", force_refresh=True)
-    rec.status.clear()
-    second = mgr.load_schema("Conn1", force_refresh=False)
-
-    assert first is second
+    assert entry.db_name == "DB_Conn1"
+    assert entry.tables == [{"schema": "dbo", "name": "A"}]
+    assert entry.views == []
+    assert entry.columns == {}
+    assert mgr.get_cache_for("Conn1") is None
     assert rec.status == []
+    assert rec.autocomplete == []
+
+
+def test_commit_schema_discards_stale_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_schema_queries(monkeypatch)
+    mgr, rec = make_manager()
+    previous = SchemaCacheEntry(db_name="old")
+    mgr._cache["Conn1"] = previous
+    entry = mgr.fetch_schema("Conn1")
+
+    stored = mgr.commit_schema("Conn1", entry, is_current=lambda: False)
+
+    assert stored is False
+    assert mgr.get_cache_for("Conn1") is previous
+    assert rec.status == []
+
+
+def test_commit_schema_stores_current_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_schema_queries(monkeypatch)
+    mgr, rec = make_manager()
+    entry = mgr.fetch_schema("Conn1")
+
+    stored = mgr.commit_schema("Conn1", entry, is_current=lambda: True)
+
+    import expo_jbm329.services.schema_cache as sc
+
+    assert stored is True
+    assert mgr.get_cache_for("Conn1") is entry
+    assert rec.status == [(sc.translate("DbErrors", sc.TR_SCHEMA_READY), 4000)]
+
+
+def test_committed_schema_is_valid_until_its_ttl_expires(monkeypatch: pytest.MonkeyPatch) -> None:
+    import expo_jbm329.services.schema_cache as sc
+
+    _patch_schema_queries(monkeypatch)
+    now = [1000.0]
+    monkeypatch.setattr(sc.time, "time", lambda: now[0])
+    mgr, _ = make_manager()
+    mgr.reload_settings({"schema_cache": {"ttl_seconds": 300}})
+
+    _load(mgr, "Conn1")
+    now[0] += 299
+    assert mgr.is_cache_valid("Conn1") is True
+    now[0] += 1
+    assert mgr.is_cache_valid("Conn1") is False
 
 
 def test_bulk_prefetch_falls_back_to_batch_when_bulk_empty(monkeypatch):
@@ -223,7 +262,7 @@ def test_bulk_prefetch_falls_back_to_batch_when_bulk_empty(monkeypatch):
     sc.list_all_columns_map = MagicMock(return_value={})
     sc.list_columns = MagicMock(return_value=[{"COLUMN_NAME": "id", "DATA_TYPE": "int", "IS_NULLABLE": "NO"}])
 
-    mgr.load_schema("Conn1", force_refresh=True)
+    _load(mgr, "Conn1")
 
     class Worker:
         def __init__(self):
@@ -247,7 +286,7 @@ def test_batch_prefetch_updates_columns_when_no_runner():
     sc.list_all_columns_map = MagicMock(return_value=None)
     sc.list_columns = MagicMock(return_value=[{"COLUMN_NAME": "id", "DATA_TYPE": "int", "IS_NULLABLE": "NO"}])
 
-    mgr.load_schema("ConnX", force_refresh=True)
+    _load(mgr, "ConnX")
     mgr.prefetch_columns_async("ConnX")
 
     assert rec.progress
@@ -268,7 +307,7 @@ def test_prefetch_skips_bulk_job_when_dialect_does_not_support_it(monkeypatch):
         sc, "list_columns", MagicMock(return_value=[{"COLUMN_NAME": "id", "DATA_TYPE": "int", "IS_NULLABLE": "NO"}])
     )
 
-    mgr.load_schema("Lite", force_refresh=True)
+    _load(mgr, "Lite")
     rec.status.clear()
 
     submitted = []
