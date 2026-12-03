@@ -199,6 +199,21 @@ class ConnectionController:
 
         self._sessions.subscribe(on_session_changed)
 
+    def on_connection_state_changed(self, callback: Callable[[str], None]) -> None:
+        """Subscribe to every state change of a connection.
+
+        The callback runs when a connection starts connecting, connects or is
+        torn down, after the owner committed the new state.
+
+        Args:
+            callback: Called with the connection name.
+        """
+
+        def on_session_changed(change: ConnectionStateChange) -> None:
+            callback(change.name)
+
+        self._sessions.subscribe(on_session_changed)
+
     def on_connection_list_changed(self, callback: Callable[[], None]) -> None:
         """Register a callback to be invoked when connection state changes."""
         self._on_connection_list_changed.append(callback)

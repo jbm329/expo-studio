@@ -75,6 +75,7 @@ class QIconService:
 @dataclass
 class Workbench:
     connections: ConnectionController
+    sessions: ConnectionSessionService
     schema: SchemaController
     editor_panel: EditorPanelController
     tab_manager: EditorTabManager
@@ -172,6 +173,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         connect_connection=connections.connect,
         disconnect_connection=connections.disconnect,
         get_current_connection=tab_manager.get_runnable_connection_for_active_tab,
+        connection_state=sessions.state,
         restore_baseline_status=lambda: None,
         dialogs=SimpleNamespace(critical=MagicMock()),
         resolve_dialect=lambda _connection: SqliteDialect(),
@@ -184,7 +186,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         schema=schema,
     )
     schema.refresh_connections(connections.get_connection_names())
-    return Workbench(connections, schema, editor_panel, tab_manager, tree, close_db)
+    return Workbench(connections, sessions, schema, editor_panel, tab_manager, tree, close_db)
 
 
 def test_connecting_several_connections_keeps_each_connected(workbench: Workbench) -> None:
@@ -233,16 +235,35 @@ def test_editing_connection_resets_only_that_node(workbench: Workbench) -> None:
     assert workbench.is_connected("Sales")
 
 
-def test_reset_connection_node_is_repeatable_and_ignores_unknown_names(workbench: Workbench) -> None:
+def test_schema_tree_follows_owner_state_changes(workbench: Workbench) -> None:
     workbench.connect("Sales")
+    workbench.connect("Finance")
 
-    workbench.schema.reset_connection_node("Sales")
-    workbench.schema.reset_connection_node("Sales")
-    workbench.schema.reset_connection_node("Missing")
+    workbench.sessions.disconnect("Sales")
+    workbench.schema.render_connection_state("Sales")
+    workbench.schema.render_connection_state("Missing")
 
     assert workbench.node_names() == CONNECTIONS
     assert workbench.node("Sales").childCount() == 0
     assert workbench.node("Sales").data(0, Qt.ItemDataRole.UserRole)["connected"] is False
+    assert workbench.is_connected("Finance")
+
+
+def test_disconnect_during_schema_load_leaves_connection_disconnected(workbench: Workbench) -> None:
+    cache = workbench.schema.schema_mgr
+    load_schema = cache.load_schema
+
+    def load_then_disconnect(conn: str, force_refresh: bool = False, corr_id: str | None = None) -> SchemaCacheEntry:
+        workbench.sessions.disconnect(conn)
+        return load_schema(conn, force_refresh=force_refresh, corr_id=corr_id)
+
+    cache.load_schema = load_then_disconnect
+
+    workbench.connect("Sales")
+
+    assert not workbench.is_connected("Sales")
+    assert workbench.node("Sales").childCount() == 0
+    assert not workbench.sessions.is_connected("Sales")
 
 
 @pytest.mark.parametrize("active_tab", ["Sales", "Finance"])

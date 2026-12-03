@@ -16,6 +16,7 @@ from expo_jbm329.db.dialects.mssql import MssqlDialect
 from expo_jbm329.db.dialects.mysql import MySqlDialect
 from expo_jbm329.db.dialects.postgres import PostgresDialect
 from expo_jbm329.db.dialects.sqlite import SqliteDialect
+from expo_jbm329.services.connection_session_service import ConnectionState
 from expo_jbm329.utils.format_utils import fmt_int
 from expo_jbm329.workbench.controllers.schema_controller import SchemaController
 from tests.qt_stubs import StubTree
@@ -67,7 +68,7 @@ class DummyJobMgr:
         return None
 
 
-def make_ctrl(resolve_dialect=None, open_object_properties=None):
+def make_ctrl(resolve_dialect=None, open_object_properties=None, states=None):
     tree = StubTree()
     schema_mgr = StubSchemaMgr()
     status_msgs: list[tuple[str, int | None]] = []
@@ -88,6 +89,7 @@ def make_ctrl(resolve_dialect=None, open_object_properties=None):
         set_status=lambda msg, timeout: status_msgs.append((msg, timeout)),
         icon_service=StubIconService(),
         get_current_connection=lambda: "Conn1",
+        connection_state=lambda name: (states or {}).get(name, ConnectionState.CONNECTED),
         connect_connection=connect_connection,
         disconnect_connection=disconnect_connection,
         restore_baseline_status=restore_baseline_status,
@@ -136,6 +138,105 @@ def test_load_schema_tree_builds_schema_nodes():
     assert db_item.text(0) == "TestDB"
     assert db_item.childCount() == 2
     assert status_msgs[-1][0] == "Finished loading schema"
+
+
+@pytest.mark.parametrize(
+    ("state", "icon", "bold"),
+    [
+        (ConnectionState.CONNECTED, "connected", True),
+        (ConnectionState.CONNECTING, "disconnected", False),
+        (ConnectionState.DISCONNECTED, "disconnected", False),
+    ],
+)
+def test_connection_nodes_render_owner_state(state, icon, bold):
+    states = {"Conn1": state}
+    ctrl, tree, *_ = make_ctrl(states=states)
+    icons = ctrl._icon_service
+
+    ctrl.refresh_connections(["Conn1"])
+
+    node = tree.topLevelItem(0)
+    assert node.data(0, Qt.ItemDataRole.UserRole)["connected"] is (state == ConnectionState.CONNECTED)
+    assert icons.calls[-1] == icon
+    assert node.font(0).bold() is bold
+
+
+def test_render_connection_state_drops_children_only_when_disconnected():
+    states = {"Conn1": ConnectionState.CONNECTING}
+    ctrl, tree, *_ = make_ctrl(states=states)
+    ctrl.refresh_connections(["Conn1"])
+    ctrl.load_schema_tree("Conn1")
+    node = tree.topLevelItem(0)
+
+    states["Conn1"] = ConnectionState.CONNECTED
+    ctrl.render_connection_state("Conn1")
+    assert node.childCount() == 1
+    assert node.data(0, Qt.ItemDataRole.UserRole)["connected"] is True
+
+    states["Conn1"] = ConnectionState.DISCONNECTED
+    ctrl.render_connection_state("Conn1")
+    ctrl.render_connection_state("Conn1")
+    ctrl.render_connection_state("Missing")
+    assert node.childCount() == 0
+    assert node.data(0, Qt.ItemDataRole.UserRole)["connected"] is False
+
+
+def test_load_schema_tree_leaves_node_state_to_the_owner():
+    states = {"Conn1": ConnectionState.CONNECTING}
+    ctrl, tree, *_ = make_ctrl(states=states)
+    ctrl.refresh_connections(["Conn1"])
+
+    ctrl.load_schema_tree("Conn1")
+
+    node = tree.topLevelItem(0)
+    assert node.childCount() == 1
+    assert node.data(0, Qt.ItemDataRole.UserRole)["connected"] is False
+    assert node.data(0, Qt.ItemDataRole.UserRole)["db_name"] == "TestDB"
+
+
+def test_load_schema_tree_discards_schema_loaded_after_disconnect():
+    states = {"Conn1": ConnectionState.CONNECTING}
+    ctrl, tree, schema_mgr, *_ = make_ctrl(states=states)
+    ctrl.refresh_connections(["Conn1"])
+    load_schema = schema_mgr.load_schema
+
+    def load_then_disconnect(conn, force_refresh=False, corr_id=None):
+        states[conn] = ConnectionState.DISCONNECTED
+        return load_schema(conn, force_refresh=force_refresh, corr_id=corr_id)
+
+    schema_mgr.load_schema = load_then_disconnect
+
+    ctrl.load_schema_tree("Conn1")
+
+    assert tree.topLevelItem(0).childCount() == 0
+
+
+@pytest.mark.parametrize(
+    ("state", "action"),
+    [(ConnectionState.CONNECTED, "Disconnect"), (ConnectionState.DISCONNECTED, "Connect")],
+)
+def test_connection_menu_follows_owner_state(monkeypatch, state, action):
+    from PyQt6.QtCore import QPoint
+    from PyQt6.QtWidgets import QMenu
+
+    from expo_jbm329.workbench.controllers import schema_controller
+
+    ctrl, tree, *_ = make_ctrl(states={"Conn1": state})
+    ctrl.refresh_connections(["Conn1"])
+    node = tree.topLevelItem(0)
+    # A stale node flag must not decide which action is offered.
+    meta = node.data(0, Qt.ItemDataRole.UserRole)
+    node.setData(0, Qt.ItemDataRole.UserRole, {**meta, "connected": state != ConnectionState.CONNECTED})
+    menus = []
+
+    class Menu(QMenu):
+        def exec(self, _pos):
+            menus.append([act.text() for act in self.actions()])
+
+    monkeypatch.setattr(schema_controller, "QMenu", Menu)
+    ctrl._on_connection_context_menu(node, node.data(0, Qt.ItemDataRole.UserRole), QPoint())
+
+    assert menus[0][-1] == action
 
 
 def test_item_expanded_uses_cache():

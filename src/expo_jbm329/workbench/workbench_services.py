@@ -59,8 +59,9 @@ def wire_connection_state(
 
     Every connect re-enables that connection's editor tabs and ensures one
     exists. Every teardown (disconnect, failed connect, configuration change,
-    removal and shutdown) marks the connection's editor tabs disconnected and
-    resets its schema tree node. Other connections are not affected.
+    removal and shutdown) marks the connection's editor tabs disconnected.
+    Every state change re-renders that connection's schema tree node. Other
+    connections are not affected.
 
     Args:
         connections: Controller that emits connection changes.
@@ -76,7 +77,7 @@ def wire_connection_state(
 
     connections.on_connection_connected(on_connection_connected)
     connections.on_connection_invalidated(editor_panel.invalidate_connection_metadata)
-    connections.on_connection_invalidated(schema.reset_connection_node)
+    connections.on_connection_state_changed(schema.render_connection_state)
 
 
 class WorkbenchServices:
@@ -461,6 +462,7 @@ class WorkbenchServices:
             disconnect_connection=connections.disconnect,
             # Refresh must not reopen a connection the user disconnected.
             get_current_connection=editor_tab_manager.get_runnable_connection_for_active_tab,
+            connection_state=connection_sessions.state,
             restore_baseline_status=ui.restore_status,
             dialogs=app.dialogs,
             open_object_properties=object_properties.open,

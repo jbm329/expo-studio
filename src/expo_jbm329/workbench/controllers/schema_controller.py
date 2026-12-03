@@ -35,6 +35,7 @@ from expo_jbm329.db.dialects.ansi import AnsiDialect
 from expo_jbm329.db.identifier_formatting import build_identifier_text
 from expo_jbm329.gui.dialogs.service.qt_dialog_service import QtDialogService
 from expo_jbm329.gui.gui_utils import ui_invoke
+from expo_jbm329.services.connection_session_service import ConnectionState
 from expo_jbm329.utils.format_utils import fmt_int
 from expo_jbm329.utils.i18n_utils import translate, translate_fmt
 
@@ -84,6 +85,7 @@ class SchemaController:
         "__weakref__",
         "_async_ops",
         "_connect_connection",
+        "_connection_state",
         "_create_tab_for_connection",
         "_dialogs",
         "_disconnect_connection",
@@ -118,6 +120,7 @@ class SchemaController:
         set_status: Callable[[str, int | None], None],
         icon_service: IconService,
         get_current_connection: Callable[[], str | None],
+        connection_state: Callable[[str], ConnectionState],
         connect_connection: Callable[[str], None],
         disconnect_connection: Callable[[str], None],
         restore_baseline_status: Callable[[], None],
@@ -139,6 +142,8 @@ class SchemaController:
             set_status: Callback to set status.
             icon_service: Service for icons.
             get_current_connection: Callback to get current connection.
+            connection_state: Query returning the connection owner's state for
+                a connection. Connection nodes render from it.
             connect_connection: Callback to connect a connection.
             disconnect_connection: Callback to disconnect a connection.
             restore_baseline_status: Callback to restore baseline status.
@@ -159,6 +164,7 @@ class SchemaController:
         self._set_status = set_status
         self._icon_service = icon_service
         self._get_current_connection = get_current_connection
+        self._connection_state = connection_state
         self._connect_connection = connect_connection
         self._disconnect_connection = disconnect_connection
         self._restore_baseline_status = restore_baseline_status
@@ -339,10 +345,11 @@ class SchemaController:
     def _sync_connection_nodes(self, connection_names: list[str]) -> None:
         """Synchronize top-level connection nodes with the configured connections.
 
-        Existing nodes keep their connection state, schema children and expansion,
-        so editing the connection list does not make other connections look
-        disconnected. Nodes for removed connections are dropped, new connections
-        are added as disconnected and the configured order is applied.
+        Existing nodes keep their schema children and expansion, so editing the
+        connection list does not make other connections look disconnected.
+        Nodes for removed connections are dropped, new connections are added,
+        the configured order is applied and every node is rendered from the
+        connection owner's state.
 
         Args:
             connection_names: Configured connection names in display order.
@@ -366,9 +373,10 @@ class SchemaController:
                 self._tree.takeTopLevelItem(current)
                 self._tree.insertTopLevelItem(position, node)
                 node.setExpanded(expanded)
+            self._render_connection_node(node, name)
 
     def _create_connection_node(self, name: str) -> QTreeWidgetItem:
-        """Create a disconnected top-level node for a connection.
+        """Create a top-level node for a connection, rendered from the owner's state.
 
         Args:
             name: The connection name.
@@ -386,13 +394,8 @@ class SchemaController:
                 "connected": False,
             },
         )
-        item.setIcon(0, self._icon_service.get("disconnected"))
-
-        font = item.font(0)
-        font.setBold(False)
-        item.setFont(0, font)
-
         item.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
+        self._render_connection_node(item, name)
         return item
 
     def _connection_nodes_by_name(self) -> dict[str, QTreeWidgetItem]:
@@ -411,43 +414,52 @@ class SchemaController:
         """Return the top-level node for a connection, if it exists."""
         return self._connection_nodes_by_name().get(connection_name)
 
-    def _mark_node_disconnected(self, item: QTreeWidgetItem) -> None:
-        """Show a connection node as disconnected and drop its schema children.
+    def _render_connection_node(self, item: QTreeWidgetItem, connection_name: str) -> None:
+        """Render a connection node's state, icon and font from the connection owner.
+
+        This is the only place that decides how a connection node shows its
+        state. A disconnected node also drops its schema children; a connecting
+        or connected node keeps the children the schema load created.
 
         Args:
             item: The top-level connection node.
+            connection_name: The connection the node represents.
         """
+        state = self._connection_state(connection_name)
+        connected = state == ConnectionState.CONNECTED
+
         meta = item.data(0, Qt.ItemDataRole.UserRole)
         if isinstance(meta, dict):
             item.setData(
                 0,
                 Qt.ItemDataRole.UserRole,
-                {**meta, "connected": False},
+                {**meta, "connected": connected},
             )
-        item.setIcon(0, self._icon_service.get("disconnected"))
+        item.setIcon(0, self._icon_service.get("connected" if connected else "disconnected"))
 
         font = item.font(0)
-        font.setBold(False)
+        font.setBold(connected)
         item.setFont(0, font)
 
-        item.takeChildren()
+        if state == ConnectionState.DISCONNECTED:
+            item.takeChildren()
 
-    def reset_connection_node(self, connection_name: str) -> None:
-        """Show a connection as disconnected after it was disconnected or invalidated.
+    def render_connection_state(self, connection_name: str) -> None:
+        """Render a connection node after the connection owner changed its state.
 
-        Only the named connection's node is reset; other connection nodes keep
-        their state. Calling this repeatedly, or for a connection without a node,
-        is harmless.
+        Only the named connection's node changes; other connection nodes keep
+        their state. Calling this repeatedly, or for a connection without a
+        node, is harmless.
 
         Args:
-            connection_name: The connection whose node should be reset.
+            connection_name: The connection whose state changed.
         """
         item = self._find_connection_node(connection_name)
         if item is None:
             return
 
-        self._logger.debug("SchemaController: resetting connection node (conn=%s)", connection_name)
-        self._mark_node_disconnected(item)
+        self._logger.debug("SchemaController: rendering connection node (conn=%s)", connection_name)
+        self._render_connection_node(item, connection_name)
 
     # ==================================================================
     # Refresh connections
@@ -455,9 +467,10 @@ class SchemaController:
     def refresh_connections(self, connection_names: list[str]) -> None:
         """Refresh the schema tree connection nodes.
 
-        This is the single public entry point for updating connection-level
-        nodes in the schema tree. Connected nodes that remain configured stay
-        connected; use ``reset_connection_node`` to reset a specific connection.
+        This is the single public entry point for updating the list of
+        connection nodes in the schema tree. Each node shows the state the
+        connection owner reports; ``render_connection_state`` follows later
+        state changes.
 
         Args:
             connection_names: Configured connection names in display order.
@@ -500,6 +513,15 @@ class SchemaController:
         try:
             entry = self._schema_mgr.load_schema(connection_name, force_refresh=force_refresh, corr_id=corr_id)
 
+            if self._connection_state(connection_name) == ConnectionState.DISCONNECTED:
+                # A disconnect while the schema loaded wins; showing the result would revive the node.
+                self._logger.info(
+                    "SchemaController: schema load discarded, connection disconnected (conn=%s, corr=%s)",
+                    connection_name,
+                    corr_id,
+                )
+                return
+
             root_item = self._find_connection_node(connection_name)
             if root_item is None:
                 return
@@ -508,20 +530,15 @@ class SchemaController:
 
             meta = root_item.data(0, Qt.ItemDataRole.UserRole)
 
+            # Node state follows the connection owner; the schema load only adds children.
             root_item.setData(
                 0,
                 Qt.ItemDataRole.UserRole,
                 {
                     **meta,
-                    "connected": True,
                     "db_name": entry.db_name,
                 },
             )
-            root_item.setIcon(0, self._icon_service.get("connected"))
-
-            font = root_item.font(0)
-            font.setBold(True)
-            root_item.setFont(0, font)
 
             db_item = QTreeWidgetItem([entry.db_name])
             db_item.setData(
@@ -830,9 +847,9 @@ class SchemaController:
     def _on_disconnect_requested(self, item: QTreeWidgetItem) -> None:
         """Handle disconnect request for a connection node.
 
-        Disconnecting clears the schema tree as a side effect.
-        Therefore, the QTreeWidgetItem becomes invalid after disconnect.
-        Never touch `item` after calling _disconnect_connection().
+        The connection owner's state change re-renders the node, which drops
+        its schema children. Never touch `item` after calling
+        _disconnect_connection().
         """
         meta = item.data(0, Qt.ItemDataRole.UserRole)
         if not isinstance(meta, dict):
@@ -849,8 +866,6 @@ class SchemaController:
 
         self._disconnect_connection(name)
 
-        self._mark_node_disconnected(item)
-
     # ==================================================================
     # Context menu
     # ==================================================================
@@ -859,7 +874,7 @@ class SchemaController:
         if not isinstance(name_obj, str):
             return
         name = name_obj
-        connected = meta.get("connected", False)
+        connected = self._connection_state(name) == ConnectionState.CONNECTED
 
         self._logger.debug(
             "SchemaController: context menu requested (type=%s, obj=%s, connected=%s)",
@@ -1089,7 +1104,7 @@ class SchemaController:
                 self._logger.debug("SchemaController: job cancel failed (ignored)", exc_info=True)
 
             # 3. Reset UI node
-            self.reset_connection_node(connection_name)
+            self.render_connection_state(connection_name)
 
             # 4. (Optional) clear schema cache
             try:
