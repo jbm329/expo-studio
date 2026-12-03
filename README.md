@@ -194,9 +194,12 @@ Expo Studio includes a guided connection wizard for
 tables, select variables and values, and generate a valid REST connection
 without manually constructing the PxWeb request.
 
-The generated URL and query parameters are transferred to the generic
-REST connection editor, where they can be reviewed and adjusted before
-the connection is saved.
+The wizard generates a POST request with selected values in a JSON body,
+avoiding SCB's URL query-string length limit. The URL, method, language query
+parameter and JSON body are transferred to the generic REST connection editor
+for review, testing and saving. The 10,000-selected-cell limit is unchanged.
+Existing saved GET connections are not converted automatically; rebuild them
+through the wizard, then test and save to use POST.
 
 #### Limitations
 
