@@ -8,14 +8,48 @@ Protocol definitions for type-safe callback definitions.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from expo_jbm329.services.connection_session_service import ConnectionState
+from expo_jbm329.services.connection_session_service import (
+    ConnectionState,
+    connect_job_scope,
+    schema_job_scope,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable
+    from collections.abc import Iterable
 
     from expo_jbm329.services.connection_session_service import ConnectionSessionService, ConnectionStateChange
+
+FailureCallback = Callable[[Exception], None]
+
+
+@dataclass(frozen=True, slots=True)
+class SchemaLoadRequest:
+    """One background schema load started by a connect, re-sync or refresh.
+
+    The loader reports exactly one outcome through ``on_loaded`` or
+    ``on_failed`` unless ``is_current`` turns false first; results of stale
+    loads must be discarded without calling either.
+
+    Attributes:
+        connection_name: Configured connection name.
+        force_refresh: Whether cached schema must be discarded first.
+        scope: Job scope the background work runs in; the connection owner
+            cancels it on every teardown.
+        is_current: Returns whether results may still be applied.
+        on_loaded: Called on the UI thread after the schema was shown.
+        on_failed: Called on the UI thread with the failure.
+    """
+
+    connection_name: str
+    force_refresh: bool
+    scope: str
+    is_current: Callable[[], bool]
+    on_loaded: Callable[[], None]
+    on_failed: FailureCallback
 
 
 class ConnectionController:
@@ -72,7 +106,7 @@ class ConnectionController:
         self._logger = logger or logging.getLogger("applogger.ui")
 
         # Wired later (explicitly)
-        self._load_schema: Callable[[str, bool], None] | None = None
+        self._load_schema: Callable[[SchemaLoadRequest], None] | None = None
         self._on_connection_list_changed: list[Callable[[], None]] = []
         self._on_connection_connected: list[Callable[[str], None]] = []
 
@@ -80,28 +114,29 @@ class ConnectionController:
     # Public connection API
     # ==================================================================
 
-    def connect(self, name: str) -> None:
+    def connect(self, name: str, on_failed: FailureCallback | None = None) -> None:
         """Connect a database connection, or re-sync one that is already connected.
 
-        Connecting never disconnects other connections. For a connected
-        connection the schema is loaded again and connected callbacks run
-        again, so views that drifted from the connection state are restored.
-        A request for a connection that is still connecting is ignored. If the
-        schema fails to load, the connection ends up disconnected and the
-        error is re-raised for the caller to report.
+        The schema loads in the background, so this returns before the
+        connection is connected. Connecting never disconnects other
+        connections. For a connected connection the schema is loaded again and
+        connected callbacks run again, so views that drifted from the
+        connection state are restored. A request for a connection that is
+        still connecting is ignored. If the schema fails to load, the
+        connection is torn down before ``on_failed`` runs. Attempts superseded
+        by a disconnect or a newer attempt end silently.
 
         Args:
             name: Configured connection name.
+            on_failed: Called on the UI thread with the failure, after the teardown.
 
         Raises:
-            RuntimeError: If the schema loader is not bound.
-            Exception: The schema loader's failure, after the teardown.
+            RuntimeError: If the schema loader is not bound, or the connection
+                owner refuses the connect, such as after shutdown.
         """
         if not name:
             return
-        if self._load_schema is None:
-            msg = "ConnectionController not wired: load_schema is missing"
-            raise RuntimeError(msg)
+        loader = self._require_loader()
 
         state = self._sessions.state(name)
         if state == ConnectionState.CONNECTING:
@@ -110,50 +145,62 @@ class ConnectionController:
 
         if state == ConnectionState.CONNECTED:
             self._logger.info("ConnectionController: re-syncing connected connection %s", name)
-            try:
-                self._load_schema(name, False)
-            except (
-                AttributeError,
-                ConnectionError,
-                FileNotFoundError,
-                IndexError,
-                KeyError,
-                LookupError,
-                OSError,
-                RuntimeError,
-                TypeError,
-                ValueError,
-            ):
-                self._logger.debug("ConnectionController: re-sync failed, disconnecting (%s)", name)
-                self._sessions.disconnect(name)
-                raise
-            self._notify_connected(name)
+            self._reload_connected(
+                name, loader, force_refresh=False, scope=connect_job_scope(name), on_failed=on_failed
+            )
             return
 
         self._logger.info("ConnectionController: connecting to %s", name)
         generation = self._sessions.begin_connect(name)
 
-        try:
-            self._load_schema(name, False)
-        except (
-            AttributeError,
-            ConnectionError,
-            FileNotFoundError,
-            IndexError,
-            KeyError,
-            LookupError,
-            OSError,
-            RuntimeError,
-            TypeError,
-            ValueError,
-        ) as exc:
-            self._logger.debug("ConnectionController: connection failed (%s)", name)
-            # Ignored by the owner when a disconnect already ended this attempt.
-            self._sessions.fail_connect(name, generation, str(exc))
-            raise
+        def loaded() -> None:
+            if self._sessions.complete_connect(name, generation):
+                self._notify_connected(name)
 
-        if self._sessions.complete_connect(name, generation):
-            self._notify_connected(name)
+        def failed(error: Exception) -> None:
+            # Ignored by the owner when a disconnect already ended this attempt.
+            if not self._sessions.fail_connect(name, generation, str(error)):
+                return
+            self._logger.debug("ConnectionController: connection failed (%s)", name)
+            if on_failed is not None:
+                on_failed(error)
+
+        loader(
+            SchemaLoadRequest(
+                connection_name=name,
+                force_refresh=False,
+                scope=connect_job_scope(name),
+                is_current=lambda: self._sessions.is_current(name, generation),
+                on_loaded=loaded,
+                on_failed=failed,
+            )
+        )
+
+    def refresh(self, name: str, on_failed: FailureCallback | None = None) -> None:
+        """Reload the schema of a connected connection in the background.
+
+        Unlike a re-sync, connected callbacks do not run again. A failed
+        reload disconnects the connection before ``on_failed`` runs, because
+        its schema browser and autocomplete can no longer be trusted. A
+        connection that is not connected is left alone.
+
+        Args:
+            name: Configured connection name.
+            on_failed: Called on the UI thread with the failure, after the teardown.
+
+        Raises:
+            RuntimeError: If the schema loader is not bound.
+        """
+        if not name:
+            return
+        loader = self._require_loader()
+
+        if self._sessions.state(name) != ConnectionState.CONNECTED:
+            self._logger.debug("ConnectionController: refresh ignored, not connected (%s)", name)
+            return
+
+        self._logger.info("ConnectionController: refreshing schema of %s", name)
+        self._reload_connected(name, loader, force_refresh=True, scope=schema_job_scope(name), on_failed=on_failed)
 
     def disconnect(self, name: str) -> None:
         """Disconnect a database connection.
@@ -237,13 +284,65 @@ class ConnectionController:
         """Register a callback to be invoked when connection state changes."""
         self._on_connection_list_changed.append(callback)
 
-    def bind_schema_loader(self, loader: Callable[[str, bool], None]) -> None:
-        """Bind schema loading callback."""
+    def bind_schema_loader(self, loader: Callable[[SchemaLoadRequest], None]) -> None:
+        """Bind the loader that loads and shows a connection's schema in the background.
+
+        Args:
+            loader: Starts the load described by the request and returns at once.
+        """
         self._load_schema = loader
 
     # ==================================================================
     # Internal helpers
     # ==================================================================
+    def _require_loader(self) -> Callable[[SchemaLoadRequest], None]:
+        if self._load_schema is None:
+            msg = "ConnectionController not wired: load_schema is missing"
+            raise RuntimeError(msg)
+        return self._load_schema
+
+    def _reload_connected(
+        self,
+        name: str,
+        loader: Callable[[SchemaLoadRequest], None],
+        *,
+        force_refresh: bool,
+        scope: str,
+        on_failed: FailureCallback | None,
+    ) -> None:
+        """Load the schema of a connected connection again without a new session.
+
+        A re-sync (``force_refresh=False``) runs connected callbacks after the
+        load; a refresh does not. A failure disconnects the connection.
+        """
+        generation = self._sessions.generation(name)
+
+        def is_current() -> bool:
+            return self._sessions.is_current(name, generation)
+
+        def loaded() -> None:
+            if not force_refresh and is_current():
+                self._notify_connected(name)
+
+        def failed(error: Exception) -> None:
+            if not is_current():
+                return
+            self._logger.debug("ConnectionController: schema reload failed, disconnecting (%s)", name)
+            self._sessions.disconnect(name)
+            if on_failed is not None:
+                on_failed(error)
+
+        loader(
+            SchemaLoadRequest(
+                connection_name=name,
+                force_refresh=force_refresh,
+                scope=scope,
+                is_current=is_current,
+                on_loaded=loaded,
+                on_failed=failed,
+            )
+        )
+
     def _notify_connected(self, name: str) -> None:
         for callback in self._on_connection_connected:
             try:

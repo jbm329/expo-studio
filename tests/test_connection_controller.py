@@ -10,7 +10,34 @@ from expo_jbm329.services.connection_session_service import (
     ConnectionState,
     ConnectionStateChange,
 )
-from expo_jbm329.workbench.controllers.connection_controller import ConnectionController
+from expo_jbm329.workbench.controllers.connection_controller import ConnectionController, SchemaLoadRequest
+
+
+class RecordingLoader:
+    """Schema loader that records requests and, unless deferred, completes them at once."""
+
+    def __init__(self) -> None:
+        self.requests: list[SchemaLoadRequest] = []
+        self.error: Exception | None = None
+        self.defer = False
+
+    def __call__(self, request: SchemaLoadRequest) -> None:
+        self.requests.append(request)
+        if not self.defer:
+            self.finish(request)
+
+    def finish(self, request: SchemaLoadRequest, error: Exception | None = None) -> None:
+        # A real loader discards results of stale requests without calling back.
+        if not request.is_current():
+            return
+        failure = error if error is not None else self.error
+        if failure is None:
+            request.on_loaded()
+        else:
+            request.on_failed(failure)
+
+    def calls(self) -> list[tuple[str, bool, str]]:
+        return [(request.connection_name, request.force_refresh, request.scope) for request in self.requests]
 
 
 @pytest.fixture
@@ -27,7 +54,7 @@ def controller():
         get_connection_names=get_connection_names,
         sessions=sessions,
     )
-    load_schema = MagicMock()
+    load_schema = RecordingLoader()
     ctrl.bind_schema_loader(load_schema)
     return ctrl, {
         "get_names": get_connection_names,
@@ -54,7 +81,26 @@ def test_connect_loads_schema_and_notifies_connected(controller):
     ctrl.connect("Conn1")
 
     assert mocks["sessions"].is_connected("Conn1")
-    mocks["load"].assert_called_once_with("Conn1", False)
+    assert mocks["load"].calls() == [("Conn1", False, "db:connect:Conn1")]
+    callback.assert_called_once_with("Conn1")
+
+
+def test_connect_returns_while_the_schema_loads_in_the_background(controller):
+    ctrl, mocks = controller
+    sessions = mocks["sessions"]
+    loader = mocks["load"]
+    loader.defer = True
+    callback = MagicMock()
+    ctrl.on_connection_connected(callback)
+
+    ctrl.connect("Conn1")
+
+    assert sessions.state("Conn1") == ConnectionState.CONNECTING
+    callback.assert_not_called()
+
+    loader.finish(loader.requests[-1])
+
+    assert sessions.is_connected("Conn1")
     callback.assert_called_once_with("Conn1")
 
 
@@ -65,27 +111,27 @@ def test_connect_to_connected_connection_resyncs_without_new_session(controller)
     ctrl.connect("Conn1")
     generation = sessions.generation("Conn1")
     ctrl.on_connection_connected(callback)
-    mocks["load"].reset_mock()
+    mocks["load"].requests.clear()
 
     ctrl.connect("Conn1")
 
-    mocks["load"].assert_called_once_with("Conn1", False)
+    assert mocks["load"].calls() == [("Conn1", False, "db:connect:Conn1")]
     callback.assert_called_once_with("Conn1")
     assert sessions.is_current("Conn1", generation)
 
 
 def test_connect_while_connecting_is_ignored(controller):
     ctrl, mocks = controller
+    loader = mocks["load"]
+    loader.defer = True
     callback = MagicMock()
     ctrl.on_connection_connected(callback)
-
-    def reentrant_loader(name: str, _force_refresh: bool) -> None:
-        ctrl.connect(name)
-
-    ctrl.bind_schema_loader(reentrant_loader)
-
     ctrl.connect("Conn1")
 
+    ctrl.connect("Conn1")
+    loader.finish(loader.requests[0])
+
+    assert len(loader.requests) == 1
     assert mocks["sessions"].is_connected("Conn1")
     callback.assert_called_once_with("Conn1")
 
@@ -243,11 +289,11 @@ def test_connecting_a_connected_connection_keeps_its_session(controller):
     ctrl.connect("Conn1")
     generation = sessions.generation("Conn1")
     ctrl.connect("Conn2")
-    mocks["load"].reset_mock()
+    mocks["load"].requests.clear()
 
     ctrl.connect("Conn1")
 
-    mocks["load"].assert_called_once_with("Conn1", False)
+    assert mocks["load"].calls() == [("Conn1", False, "db:connect:Conn1")]
     assert sessions.is_current("Conn1", generation)
     assert sessions.connected_names() == ["Conn1", "Conn2"]
 
@@ -273,42 +319,65 @@ def test_teardown_delegates_to_the_owner(controller, operation, reason):
     ]
 
 
-def test_failed_connect_tears_down_the_owner_session(controller):
+def test_failed_connect_tears_down_the_owner_session_before_reporting(controller):
     ctrl, mocks = controller
     sessions = mocks["sessions"]
     ctrl.connect("Conn2")
     invalidated = MagicMock()
     ctrl.on_connection_invalidated(invalidated)
-    mocks["load"].side_effect = ConnectionError("Login failed")
+    error = ConnectionError("Login failed")
+    mocks["load"].error = error
+    reported = []
 
-    with pytest.raises(ConnectionError, match="Login failed"):
-        ctrl.connect("Conn1")
+    ctrl.connect("Conn1", lambda exc: reported.append((exc, sessions.state("Conn1"))))
 
+    assert reported == [(error, ConnectionState.DISCONNECTED)]
     assert sessions.snapshot("Conn1").last_error == "Login failed"
     assert sessions.connected_names() == ["Conn2"]
     invalidated.assert_called_once_with("Conn1")
     mocks["close"].assert_called_once_with("Conn1")
 
 
-def test_failed_connect_after_loader_disconnect_tears_down_once(controller):
+def test_connect_failure_after_a_disconnect_is_not_reported(controller):
     ctrl, mocks = controller
+    loader = mocks["load"]
+    loader.defer = True
     invalidated = MagicMock()
     ctrl.on_connection_invalidated(invalidated)
+    on_failed = MagicMock()
+    ctrl.connect("Conn1", on_failed)
+    request = loader.requests[-1]
 
-    def failing_loader(name: str, _force_refresh: bool) -> None:
-        # A user disconnect while the schema loads ends the attempt first.
-        ctrl.disconnect(name)
-        msg = "Login failed"
-        raise ConnectionError(msg)
+    # A user disconnect while the schema loads ends the attempt first.
+    ctrl.disconnect("Conn1")
+    request.on_failed(ConnectionError("Login failed"))
+    request.on_loaded()
 
-    ctrl.bind_schema_loader(failing_loader)
-
-    with pytest.raises(ConnectionError):
-        ctrl.connect("Conn1")
-
+    on_failed.assert_not_called()
     invalidated.assert_called_once_with("Conn1")
     mocks["close"].assert_called_once_with("Conn1")
+    assert not request.is_current()
+    assert mocks["sessions"].state("Conn1") == ConnectionState.DISCONNECTED
     assert mocks["sessions"].snapshot("Conn1").last_error is None
+
+
+def test_load_of_a_superseded_connect_attempt_is_ignored(controller):
+    ctrl, mocks = controller
+    loader = mocks["load"]
+    loader.defer = True
+    connected = MagicMock()
+    ctrl.on_connection_connected(connected)
+    ctrl.connect("Conn1")
+    first = loader.requests[-1]
+    ctrl.disconnect("Conn1")
+    ctrl.connect("Conn1")
+
+    first.on_loaded()
+
+    assert mocks["sessions"].state("Conn1") == ConnectionState.CONNECTING
+    connected.assert_not_called()
+    loader.finish(loader.requests[-1])
+    connected.assert_called_once_with("Conn1")
 
 
 def test_failed_resync_disconnects_the_connection(controller):
@@ -317,14 +386,78 @@ def test_failed_resync_disconnects_the_connection(controller):
     ctrl.connect("Conn2")
     connected = MagicMock()
     ctrl.on_connection_connected(connected)
-    mocks["load"].side_effect = OSError("server went away")
+    error = OSError("server went away")
+    mocks["load"].error = error
+    on_failed = MagicMock()
 
-    with pytest.raises(OSError, match="server went away"):
-        ctrl.connect("Conn1")
+    ctrl.connect("Conn1", on_failed)
 
+    on_failed.assert_called_once_with(error)
     assert mocks["sessions"].connected_names() == ["Conn2"]
     mocks["close"].assert_called_once_with("Conn1")
     connected.assert_not_called()
+
+
+def test_refresh_reloads_a_connected_schema_without_connected_callbacks(controller):
+    ctrl, mocks = controller
+    sessions = mocks["sessions"]
+    ctrl.connect("Conn1")
+    generation = sessions.generation("Conn1")
+    connected = MagicMock()
+    ctrl.on_connection_connected(connected)
+    mocks["load"].requests.clear()
+
+    ctrl.refresh("Conn1")
+
+    assert mocks["load"].calls() == [("Conn1", True, "db:schema:Conn1")]
+    connected.assert_not_called()
+    assert sessions.is_current("Conn1", generation)
+
+
+@pytest.mark.parametrize("name", ["", "Conn2"])
+def test_refresh_ignores_a_connection_that_is_not_connected(controller, name):
+    ctrl, mocks = controller
+    ctrl.connect("Conn1")
+    mocks["load"].requests.clear()
+
+    ctrl.refresh(name)
+
+    assert mocks["load"].requests == []
+    assert mocks["sessions"].connected_names() == ["Conn1"]
+
+
+def test_failed_refresh_disconnects_before_reporting(controller):
+    ctrl, mocks = controller
+    sessions = mocks["sessions"]
+    ctrl.connect("Conn1")
+    ctrl.connect("Conn2")
+    error = OSError("server went away")
+    mocks["load"].error = error
+    reported = []
+
+    ctrl.refresh("Conn1", lambda exc: reported.append((exc, sessions.state("Conn1"))))
+
+    assert reported == [(error, ConnectionState.DISCONNECTED)]
+    assert sessions.connected_names() == ["Conn2"]
+    mocks["close"].assert_called_once_with("Conn1")
+
+
+def test_refresh_failure_after_a_disconnect_is_not_reported(controller):
+    ctrl, mocks = controller
+    loader = mocks["load"]
+    ctrl.connect("Conn1")
+    loader.defer = True
+    on_failed = MagicMock()
+    ctrl.refresh("Conn1", on_failed)
+    request = loader.requests[-1]
+
+    ctrl.disconnect("Conn1")
+    ctrl.connect("Conn1")
+    loader.finish(loader.requests[-1])
+    request.on_failed(OSError("server went away"))
+
+    on_failed.assert_not_called()
+    assert mocks["sessions"].is_connected("Conn1")
 
 
 def test_disconnect_closes_backend_when_an_invalidation_subscriber_fails(controller):

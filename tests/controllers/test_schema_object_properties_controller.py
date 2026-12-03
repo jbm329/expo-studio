@@ -187,7 +187,7 @@ def test_connection_invalidation_survives_same_name_reconnect(controller, snapsh
             cancel_scope=lambda _scope: 0,
         ),
     )
-    connections.bind_schema_loader(lambda _name, _force: None)
+    connections.bind_schema_loader(lambda request: request.on_loaded())
     connections.on_connection_invalidated(ctrl.invalidate_connection)
     connections.connect("Clicked" if active else "Other")
     dialog = ctrl.open("Clicked", snapshot.identity)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -36,6 +37,9 @@ from tests.controllers.test_editor_panel_controller import (
 
 CONNECTIONS = ["Sales", "Finance", "Archive"]
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
 
 class FakeSchemaCache:
     """In-memory replacement for SchemaCacheManager, keyed by connection name."""
@@ -44,15 +48,29 @@ class FakeSchemaCache:
         self.entries: dict[str, SchemaCacheEntry] = {}
         self.progress_cb = None
 
-    def load_schema(self, conn: str, force_refresh: bool = False, corr_id: str | None = None) -> SchemaCacheEntry:
-        entry = SchemaCacheEntry(
+    def fetch_schema(self, conn: str, corr_id: str | None = None) -> SchemaCacheEntry:
+        return SchemaCacheEntry(
             db_name=f"{conn}DB",
             tables=[{"schema": "main", "name": "orders"}],
             views=[{"schema": "main", "name": "recent_orders"}],
             columns={("main", "orders"): [{"COLUMN_NAME": "id", "DATA_TYPE": "INTEGER", "IS_NULLABLE": "NO"}]},
         )
+
+    def commit_schema(
+        self,
+        conn: str,
+        entry: SchemaCacheEntry,
+        *,
+        is_current: Callable[[], bool] | None = None,
+        corr_id: str | None = None,
+    ) -> bool:
+        if is_current is not None and not is_current():
+            return False
         self.entries[conn] = entry
-        return entry
+        return True
+
+    def is_cache_valid(self, conn: str) -> bool:
+        return False
 
     def prefetch_columns_async(self, conn: str, corr_id: str | None = None) -> None:
         return None
@@ -65,6 +83,24 @@ class FakeSchemaCache:
 
     def set_job_runner(self, runner: object) -> None:
         return None
+
+
+class SyncAsyncOps:
+    """Runs each job at once and delivers its signals like a finished background job."""
+
+    def __init__(self) -> None:
+        self.operations: list[dict[str, Any]] = []
+
+    def run_operation(self, **kwargs: Any) -> object:
+        self.operations.append(kwargs)
+        result = kwargs["work"]()
+        stale_check = kwargs.get("stale_check")
+        if stale_check is None or not stale_check():
+            kwargs["on_result"](result)
+        on_finished = kwargs.get("on_finished")
+        if on_finished is not None:
+            on_finished()
+        return SimpleNamespace()
 
 
 class QIconService:
@@ -166,13 +202,14 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         parent_widget=QWidget(),
         tree_widget=tree,
         schema_mgr=cache,
-        async_ops=SimpleNamespace(run_operation=MagicMock()),
+        async_ops=SyncAsyncOps(),
         job_mgr=SimpleNamespace(cancel_scope=MagicMock()),
         create_tab_for_connection=editor_panel.create_and_activate_tab,
         insert_sql_into_tab=editor_panel.insert_sql_into_tab,
         set_status=lambda _message, _timeout: None,
         icon_service=QIconService(),
         connect_connection=connections.connect,
+        refresh_connection=connections.refresh,
         disconnect_connection=connections.disconnect,
         get_current_connection=tab_manager.get_runnable_connection_for_active_tab,
         connection_state=sessions.state,
@@ -253,19 +290,23 @@ def test_schema_tree_follows_owner_state_changes(workbench: Workbench) -> None:
 
 def test_disconnect_during_schema_load_leaves_connection_disconnected(workbench: Workbench) -> None:
     cache = workbench.schema.schema_mgr
-    load_schema = cache.load_schema
+    fetch_schema = cache.fetch_schema
 
-    def load_then_disconnect(conn: str, force_refresh: bool = False, corr_id: str | None = None) -> SchemaCacheEntry:
+    def fetch_then_disconnect(conn: str, corr_id: str | None = None) -> SchemaCacheEntry:
+        # The fetch runs in the background while the user disconnects.
         workbench.sessions.disconnect(conn)
-        return load_schema(conn, force_refresh=force_refresh, corr_id=corr_id)
+        return fetch_schema(conn, corr_id=corr_id)
 
-    cache.load_schema = load_then_disconnect
+    cache.fetch_schema = fetch_then_disconnect
 
     workbench.connect("Sales")
 
     assert not workbench.is_connected("Sales")
     assert workbench.node("Sales").childCount() == 0
     assert not workbench.sessions.is_connected("Sales")
+    assert cache.get_cache_for("Sales") is None
+    assert workbench.tabs_for("Sales") == []
+    workbench.critical.assert_not_called()
 
 
 @pytest.mark.parametrize("active_tab", ["Sales", "Finance"])
@@ -347,6 +388,22 @@ def test_refresh_does_not_reconnect_a_disconnected_tab(workbench: Workbench) -> 
     assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.DISCONNECTED]
 
 
+def test_refresh_reloads_the_schema_without_opening_tabs(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.activate("Sales")
+    (sales_tab,) = workbench.tabs_for("Sales")
+    generation = workbench.sessions.generation("Sales")
+
+    workbench.schema.refresh_current_schema()
+
+    assert workbench.is_connected("Sales")
+    assert workbench.tabs_for("Sales") == [sales_tab]
+    assert sales_tab.state == EditorTabState.BOUND
+    assert workbench.sessions.is_current("Sales", generation)
+    assert workbench.schema._async_ops.operations[-1]["scope"] == "db:schema:Sales"
+    workbench.critical.assert_not_called()
+
+
 def test_duplicating_disconnected_tab_keeps_it_disconnected(workbench: Workbench) -> None:
     workbench.connect("Sales")
     (original,) = workbench.tabs_for("Sales")
@@ -393,7 +450,7 @@ def test_failed_connect_is_reported_once_after_teardown(workbench: Workbench) ->
     workbench.connect("Finance")
     states_when_reported: list[ConnectionState] = []
     workbench.critical.side_effect = lambda **_kwargs: states_when_reported.append(workbench.sessions.state("Sales"))
-    workbench.schema.schema_mgr.load_schema = MagicMock(side_effect=ConnectionError("Login failed"))
+    workbench.schema.schema_mgr.fetch_schema = MagicMock(side_effect=ConnectionError("Login failed"))
 
     workbench.connect("Sales")
 
@@ -407,7 +464,7 @@ def test_failed_connect_is_reported_once_after_teardown(workbench: Workbench) ->
 def test_failed_refresh_disconnects_and_reports(workbench: Workbench) -> None:
     workbench.connect("Sales")
     workbench.activate("Sales")
-    workbench.schema.schema_mgr.load_schema = MagicMock(side_effect=OSError("server went away"))
+    workbench.schema.schema_mgr.fetch_schema = MagicMock(side_effect=OSError("server went away"))
 
     workbench.schema.refresh_current_schema()
 

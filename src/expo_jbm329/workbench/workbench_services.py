@@ -461,6 +461,7 @@ class WorkbenchServices:
             set_status=ui.set_status,
             icon_service=icon_service,
             connect_connection=connections.connect,
+            refresh_connection=connections.refresh,
             disconnect_connection=connections.disconnect,
             # Refresh must not reopen a connection the user disconnected.
             get_current_connection=editor_tab_manager.get_runnable_connection_for_active_tab,
