@@ -26,7 +26,7 @@ from expo_jbm329.services.data_operations.convert import to_float_strict
 from expo_jbm329.services.data_operations.fill import count_excel_error_values, replace_values_with_missing
 from expo_jbm329.services.data_operations.text import clean_text
 from expo_jbm329.services.data_profile.semantics import infer_series_semantics
-from expo_jbm329.services.file_loader import FileLoader, OperationCancelledError
+from expo_jbm329.services.file_loader import EncryptedWorkbookError, FileLoader, OperationCancelledError
 from expo_jbm329.utils.dataframe_construction import dataframe_from_raw_values
 
 if TYPE_CHECKING:
@@ -173,6 +173,41 @@ def test_xlsx_nullable_index_and_duplicate_headers(tmp_path: Path, loader: FileL
     assert frame.columns.tolist() == ["same", "same"]
     assert frame.dtypes.astype(str).tolist() == ["boolean", "Int64"]
     pd.testing.assert_index_equal(frame.index, pd.Index(pd.array([1, None, 2], dtype="Int64"), name="id"))
+
+
+def test_encrypted_xlsx_raises_dedicated_error(tmp_path: Path, loader: FileLoader) -> None:
+    path = tmp_path / "encrypted.xlsx"
+    path.write_bytes(bytes.fromhex("D0CF11E0A1B11AE1") + b"\x00" * 64)
+
+    with pytest.raises(EncryptedWorkbookError):
+        loader.load_df_auto(str(path))
+
+
+def test_encrypted_xlsx_logs_warning_without_traceback(
+    tmp_path: Path, loader: FileLoader, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = tmp_path / "encrypted.xlsx"
+    path.write_bytes(bytes.fromhex("D0CF11E0A1B11AE1") + b"\x00" * 64)
+
+    with caplog.at_level("WARNING"), pytest.raises(EncryptedWorkbookError):
+        loader.load_df_auto(str(path))
+
+    records = [r for r in caplog.records if "password-protected" in r.getMessage()]
+    assert records
+    assert all(r.levelname == "WARNING" and r.exc_info is None for r in records)
+
+
+def test_plain_xlsx_is_not_reported_as_encrypted(tmp_path: Path, loader: FileLoader) -> None:
+    path = tmp_path / "plain.xlsx"
+    workbook = Workbook()
+    worksheet = workbook.active
+    assert worksheet is not None
+    worksheet.append(["value"])
+    worksheet.append([1])
+    workbook.save(path)
+    workbook.close()
+
+    assert len(loader.load_df_auto(str(path))) == 1
 
 
 def test_xlsx_loading_cancellation_is_explicit(tmp_path: Path, loader: FileLoader) -> None:
