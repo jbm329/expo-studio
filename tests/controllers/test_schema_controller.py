@@ -16,7 +16,7 @@ from expo_jbm329.db.dialects.mssql import MssqlDialect
 from expo_jbm329.db.dialects.mysql import MySqlDialect
 from expo_jbm329.db.dialects.postgres import PostgresDialect
 from expo_jbm329.db.dialects.sqlite import SqliteDialect
-from expo_jbm329.services.connection_session_service import ConnectionState
+from expo_jbm329.services.connection_session_service import ConnectionState, connection_job_scopes
 from expo_jbm329.utils.format_utils import fmt_int
 from expo_jbm329.workbench.controllers.schema_controller import SchemaController
 from tests.qt_stubs import StubTree
@@ -59,13 +59,21 @@ class StubSchemaMgr:
 
 
 class DummyAsyncOps:
+    def __init__(self):
+        self.operations: list[dict[str, object]] = []
+
     def run_operation(self, **kwargs):
+        self.operations.append(kwargs)
         return SimpleNamespace()
 
 
 class DummyJobMgr:
+    def __init__(self):
+        self.cancelled_scopes: list[str] = []
+
     def cancel_scope(self, scope):
-        return None
+        self.cancelled_scopes.append(scope)
+        return 0
 
 
 def make_ctrl(resolve_dialect=None, open_object_properties=None, states=None):
@@ -125,6 +133,26 @@ def test_refresh_connections_builds_tree():
     assert tree.topLevelItemCount() == 1
     item = tree.topLevelItem(0)
     assert item.text(0) == "Conn1"
+
+
+def test_prefetch_jobs_run_in_the_connection_scope_cancelled_by_teardown():
+    ctrl, _, schema_mgr, *_ = make_ctrl()
+
+    schema_mgr.runner(None, lambda conn: {}, "Conn1", started_msg="Prefetch", corr_id="c1", connection_name="Conn1")
+
+    scope = ctrl._async_ops.operations[-1]["scope"]
+    assert scope == "db:prefetch:Conn1"
+    assert scope in connection_job_scopes("Conn1")
+
+
+def test_refresh_cancels_only_the_connection_schema_work():
+    ctrl, tree, *_ = make_ctrl()
+    ctrl.refresh_connections(["Conn1"])
+
+    ctrl.refresh_current_schema()
+
+    assert ctrl._job_mgr.cancelled_scopes == ["db:schema:Conn1", "db:prefetch:Conn1"]
+    assert tree.topLevelItem(0).child(0).text(0) == "TestDB"
 
 
 def test_load_schema_tree_builds_schema_nodes():

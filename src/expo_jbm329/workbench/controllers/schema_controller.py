@@ -35,7 +35,11 @@ from expo_jbm329.db.dialects.ansi import AnsiDialect
 from expo_jbm329.db.identifier_formatting import build_identifier_text
 from expo_jbm329.gui.dialogs.service.qt_dialog_service import QtDialogService
 from expo_jbm329.gui.gui_utils import ui_invoke
-from expo_jbm329.services.connection_session_service import ConnectionState
+from expo_jbm329.services.connection_session_service import (
+    ConnectionState,
+    prefetch_job_scope,
+    schema_job_scope,
+)
 from expo_jbm329.utils.format_utils import fmt_int
 from expo_jbm329.utils.i18n_utils import translate, translate_fmt
 
@@ -209,19 +213,22 @@ class SchemaController:
         *args: object,
         started_msg: str = "",
         corr_id: str | None = None,
+        connection_name: str,
     ) -> object:
         """Run schema prefetch work through AsyncOperationController.
 
         SchemaCacheManager owns worker result/error signal handling, so this
         adapter only returns the job handle. Result/error callbacks here are
-        intentionally no-ops to avoid duplicate handling.
+        intentionally no-ops to avoid duplicate handling. The job runs in the
+        connection's prefetch scope, which the connection owner cancels on
+        every teardown.
         """
         _ = parent
 
         if corr_id is None:
             corr_id = uuid.uuid4().hex
 
-        scope = "schema:prefetch"
+        scope = prefetch_job_scope(connection_name)
 
         def _work(
             *,
@@ -639,22 +646,9 @@ class SchemaController:
 
         self._logger.info("SchemaController: refresh requested (conn=%s)", conn)
 
-        try:
-            if hasattr(self._job_mgr, "cancel_scope"):
-                self._job_mgr.cancel_scope(f"load:{conn}")
-        except (
-            AttributeError,
-            ConnectionError,
-            FileNotFoundError,
-            IndexError,
-            KeyError,
-            LookupError,
-            OSError,
-            RuntimeError,
-            TypeError,
-            ValueError,
-        ):
-            self._logger.debug("SchemaController: cancel_scope failed", exc_info=True)
+        # The reload replaces this connection's schema; its pending background work is obsolete.
+        for scope in (schema_job_scope(conn), prefetch_job_scope(conn)):
+            self._job_mgr.cancel_scope(scope)
 
         try:
             self.load_schema_tree(conn, force_refresh=True, corr_id=corr_id)

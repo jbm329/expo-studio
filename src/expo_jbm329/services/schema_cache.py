@@ -6,6 +6,7 @@ metadata for different database connections.
 
 from __future__ import annotations
 
+import itertools
 import logging
 import time
 from collections.abc import Callable
@@ -98,6 +99,7 @@ class SchemaCacheManager:
         """
         self._cache: dict[str, SchemaCacheEntry] = {}
         self._warmup_tokens: dict[str, str] = {}
+        self._token_sequence = itertools.count(1)
 
         self._status_cb = status_cb
         self._progress_cb = progress_cb
@@ -262,7 +264,13 @@ class SchemaCacheManager:
         return entry
 
     def set_job_runner(self, runner_callable: Callable[..., Any], corr_id: str | None = None) -> None:
-        """Register a callable to run database jobs asynchronously."""
+        """Register a callable to run database jobs asynchronously.
+
+        The runner is called as ``runner(None, fn, *args, started_msg=..., corr_id=...,
+        connection_name=...)`` and must return a worker exposing ``result`` and
+        ``error`` signals. ``connection_name`` lets it run the job in that
+        connection's cancellation scope.
+        """
         self._runner = runner_callable
         self._logger.debug("SchemaCacheManager: job runner registered (corr=%s).", corr_id)
 
@@ -299,6 +307,8 @@ class SchemaCacheManager:
             return
 
         def _load_all_columns(conn: str) -> dict[tuple[str, str], list[dict[str, str]]]:
+            if not self._token_matches(conn, token):
+                return {}
             return list_all_columns_map(conn, corr_id=corr_id)
 
         def _handle_result(payload: dict[tuple[str, str], list[dict[str, str]]]) -> None:
@@ -313,6 +323,7 @@ class SchemaCacheManager:
             connection_name,
             started_msg=translate("DbErrors", TR_PREPARING_AUTOCOMPLETE_BULK),
             corr_id=corr_id,
+            connection_name=connection_name,
         )
 
         worker.result.connect(_handle_result)
@@ -322,11 +333,14 @@ class SchemaCacheManager:
     # INTERNAL HELPERS
     # -----------------------------------------------------------------------------
     def _make_token(self, connection_name: str) -> str:
-        token = f"{connection_name}:{time.time()}"
+        # A sequence number keeps tokens unique even when two prefetches start within the clock resolution.
+        token = f"{connection_name}:{next(self._token_sequence)}"
         self._warmup_tokens[connection_name] = token
         return token
 
     def _token_matches(self, connection_name: str, token: str) -> bool:
+        # Also called from prefetch workers: a single dict lookup is atomic, and
+        # clear_for() removes the token synchronously during a disconnect.
         return self._warmup_tokens.get(connection_name) == token
 
     def _invoke_ui(self, fn: Callable[[], None]) -> None:
@@ -580,6 +594,12 @@ class SchemaCacheManager:
         def batch_job(conn: str, pairs: list[tuple[str, str]]) -> dict[tuple[str, str], list[dict[str, str]]]:
             result: dict[tuple[str, str], list[dict[str, str]]] = {}
             for sch, name in pairs:
+                if not self._token_matches(conn, token):
+                    # A disconnect or reload replaced this prefetch; stop querying the database.
+                    self._logger.debug(
+                        "SchemaCacheManager: batch stopped, prefetch is stale (conn=%s, corr=%s).", conn, corr_id
+                    )
+                    break
                 try:
                     cols = list_columns(conn, sch, name, corr_id) or []
                 except (
@@ -630,6 +650,7 @@ class SchemaCacheManager:
             batch,
             started_msg=self._tr_fmt(TR_PREPARING_AUTOCOMPLETE_BATCH, done=str(done), total=str(total)),
             corr_id=corr_id,
+            connection_name=connection_name,
         )
 
         def _on_ok(payload: object) -> None:
