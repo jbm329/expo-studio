@@ -236,6 +236,66 @@ def test_closed_service_held_by_worker_does_not_reconnect(mock_read_connections)
     assert service.driver._engines == {}
 
 
+@patch("expo_jbm329.db.base.read_connections")
+def test_probe_connection_uses_an_uncached_backend_and_disposes_it(mock_read_connections):
+    mock_read_connections.return_value = {"c": {"name": "c", "db_type": "sqlite", "database": ":memory:"}}
+    created: list[object] = []
+    create = base._create_service_with_config
+
+    def create_and_record(name: str):
+        entry = create(name)
+        created.append(entry[0])
+        return entry
+
+    with patch("expo_jbm329.db.base._create_service_with_config", side_effect=create_and_record):
+        result = base.probe_connection("c", "SELECT 1")
+
+    assert result.ok is True
+    assert base._services == {}
+    assert len(created) == 1
+    assert created[0].driver._engines == {}
+    assert created[0].driver._disposed is True
+
+
+@patch("expo_jbm329.db.base.read_connections")
+def test_probe_connection_leaves_an_open_backend_untouched(mock_read_connections):
+    mock_read_connections.return_value = {"c": {"name": "c", "db_type": "sqlite", "database": ":memory:"}}
+    open_service = MagicMock()
+    open_entry = (open_service, MagicMock())
+    base._services["c"] = open_entry
+
+    assert base.probe_connection("c", "SELECT 1").ok is True
+
+    assert base._services == {"c": open_entry}
+    open_service.execute_sql.assert_not_called()
+    open_service.dispose.assert_not_called()
+
+
+def test_probe_connection_reports_configuration_failure():
+    with patch("expo_jbm329.db.base._build_connection_config", side_effect=KeyError("missing")):
+        result = base.probe_connection("missing", "SELECT 1")
+
+    assert result.ok is False
+    assert result.error is not None
+    assert result.error.category == "connection"
+    assert result.error.message == base.TR_COULD_NOT_INIT_CONN
+    assert base._services == {}
+
+
+def test_probe_connection_disposes_backend_when_execution_raises():
+    service = MagicMock()
+    service.execute_sql.side_effect = RuntimeError("driver exploded")
+    with patch("expo_jbm329.db.base._create_service_with_config", return_value=(service, MagicMock())):
+        result = base.probe_connection("c", "SELECT 1", corr_id="corr")
+
+    assert result.ok is False
+    assert result.error is not None
+    assert result.error.hint == "driver exploded"
+    service.execute_sql.assert_called_once()
+    assert service.execute_sql.call_args.kwargs == {"corr_id": "corr"}
+    service.dispose.assert_called_once_with()
+
+
 @patch("expo_jbm329.db.base._get_service_with_config")
 def test_execute_sql_safe(mock_get_svc_cfg):
     mock_service = MagicMock()

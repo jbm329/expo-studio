@@ -329,6 +329,27 @@ def _build_connection_config(connection_name: str) -> ConnectionConfig:
 # =============================================================================
 
 
+def _create_service_with_config(connection_name: str) -> tuple[DbService, ConnectionConfig]:
+    """Create an uncached DbService and its config without opening a connection.
+
+    Args:
+        connection_name: The name of the connection.
+
+    Returns:
+        A tuple of (DbService, ConnectionConfig).
+    """
+    cfg = _build_connection_config(connection_name)
+    driver = _registry.create_driver(cfg.protocol)
+    dialect = _registry.create_dialect(cfg.engine)
+    svc = DbService(
+        driver=driver,
+        dialect=dialect,
+        timeouts=TimeoutConfig(_login_timeout_s, _query_timeout_s),
+        allow_exec=True,
+    )
+    return svc, cfg
+
+
 def _get_service_with_config(connection_name: str) -> tuple[DbService, ConnectionConfig]:
     """Retrieve (or create) a DbService instance and its config.
 
@@ -349,17 +370,7 @@ def _get_service_with_config(connection_name: str) -> tuple[DbService, Connectio
     with _services_lock:
         entry = _services.get(connection_name)
         if entry is None:
-            cfg = _build_connection_config(connection_name)
-            driver = _registry.create_driver(cfg.protocol)
-            dialect = _registry.create_dialect(cfg.engine)
-
-            svc = DbService(
-                driver=driver,
-                dialect=dialect,
-                timeouts=TimeoutConfig(_login_timeout_s, _query_timeout_s),
-                allow_exec=True,
-            )
-            entry = (svc, cfg)
+            entry = _create_service_with_config(connection_name)
             _services[connection_name] = entry
 
     return entry
@@ -442,6 +453,47 @@ def get_dialect(connection_name: str) -> DialectProtocol:
 # =============================================================================
 
 
+_SERVICE_INIT_ERRORS = (
+    AttributeError,
+    ConnectionError,
+    FileNotFoundError,
+    IndexError,
+    KeyError,
+    LookupError,
+    OSError,
+    RuntimeError,
+    TypeError,
+    ValueError,
+)
+
+
+def _service_init_failure(connection_name: str, error: Exception) -> SqlResult:
+    """Log and describe a failure to set up a database service.
+
+    Args:
+        connection_name: The name of the connection.
+        error: The exception raised while setting up or using the service.
+
+    Returns:
+        Failed result with a connection error category.
+    """
+    logger.error(
+        "Failed to initialize database service for '%s'",
+        connection_name,
+        exc_info=error,
+    )
+    return SqlResult(
+        ok=False,
+        cancelled=False,
+        error=SqlError(
+            category="connection",
+            code=None,
+            message=TR_COULD_NOT_INIT_CONN,
+            hint=str(error),
+        ),
+    )
+
+
 def execute_sql_safe(
     connection_name: str,
     sql_text: str,
@@ -481,32 +533,36 @@ def execute_sql_safe(
             job_id=job_id,
         )
 
-    except (
-        AttributeError,
-        ConnectionError,
-        FileNotFoundError,
-        IndexError,
-        KeyError,
-        LookupError,
-        OSError,
-        RuntimeError,
-        TypeError,
-        ValueError,
-    ) as e:
-        logger.exception(
-            "Failed to initialize database service for '%s'",
-            connection_name,
-        )
-        return SqlResult(
-            ok=False,
-            cancelled=False,
-            error=SqlError(
-                category="connection",
-                code=None,
-                message=TR_COULD_NOT_INIT_CONN,
-                hint=str(e),
-            ),
-        )
+    except _SERVICE_INIT_ERRORS as e:
+        return _service_init_failure(connection_name, e)
+
+
+def probe_connection(connection_name: str, sql_text: str, *, corr_id: str | None = None) -> SqlResult:
+    """Run a probe statement through a temporary backend that is never cached.
+
+    Testing a connection must not leave a backend open behind the connection
+    owner's back, so the probe uses its own service and always disposes it.
+    A connection that is open in the schema browser keeps its own backend.
+
+    Args:
+        connection_name: Logical connection identifier from user configuration.
+        sql_text: Probe statement to execute, such as ``SELECT 1``.
+        corr_id: Optional correlation ID for logging.
+
+    Returns:
+        Structured, UI-safe result with metadata and error object.
+    """
+    try:
+        svc, cfg = _create_service_with_config(connection_name)
+    except _SERVICE_INIT_ERRORS as e:
+        return _service_init_failure(connection_name, e)
+
+    try:
+        return svc.execute_sql(cfg, sql_text, corr_id=corr_id)
+    except _SERVICE_INIT_ERRORS as e:
+        return _service_init_failure(connection_name, e)
+    finally:
+        svc.dispose()
 
 
 def fetch_df(connection_name: str, sql: str) -> pd.DataFrame | None:

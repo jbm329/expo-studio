@@ -35,7 +35,7 @@ from PyQt6.QtWidgets import (
 from expo_jbm329.app.help_topics import HelpTopic
 from expo_jbm329.app.settings.config_store import read_connections, write_connections
 from expo_jbm329.app.settings.json_types import JsonObject, is_json_object, string_value
-from expo_jbm329.db.base import close_connection, execute_sql_safe, validate_duckdb_connection
+from expo_jbm329.db.base import close_connection, probe_connection, validate_duckdb_connection
 from expo_jbm329.db.core.errors import TR_INVALID_CONFIG_DUCKDB, TR_INVALID_CONFIG_HINT_DUCKDB
 from expo_jbm329.gui.dialogs.service.common.localization import localize_dialog_buttons
 from expo_jbm329.gui.dialogs.service.qt_dialog_service import QtDialogService
@@ -762,7 +762,10 @@ class ConnectionEditor(QDialog):
     # =============================================================================
 
     def test_connection(self) -> None:
-        """Tests the current connection configuration using execute_sql_safe."""
+        """Save the current form and test it through a temporary backend.
+
+        The probe never connects the schema browser or leaves a backend open.
+        """
         item = self.list_widget.currentItem()
         if not item:
             self._dialogs.warn(parent=self, title=self.tr("Failure"), text=self.tr("No connection selected."))
@@ -782,13 +785,7 @@ class ConnectionEditor(QDialog):
 
         engine = self.data[name].get("db_type")
         test_sql = "SELECT 1 FROM DUAL" if engine == "oracle" else "SELECT 1"
-        res = execute_sql_safe(
-            connection_name=name,
-            sql_text=test_sql,
-            top_n=None,
-            job_id=None,
-            corr_id=corr_id,
-        )
+        res = probe_connection(name, test_sql, corr_id=corr_id)
 
         if res.ok:
             self._dialogs.info(self, self.tr("OK"), self.tr("Connection succeeded!"))
