@@ -4607,6 +4607,12 @@ Saved to:
         <translation type="unfinished" />
     </message>
     <message>
+        <location filename="../../services/file_job_service.py" line="65" />
+        <source>The workbook "{file_name}" is password-protected and cannot be opened.
+Remove the password protection in Excel and try again.</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
         <location filename="../../services/file_job_service.py" line="64" />
         <source>Loading data from file failed:
 {error}</source>

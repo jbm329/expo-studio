@@ -45,6 +45,14 @@ class OperationCancelledError(Exception):
     """Raised when a cooperative operation is cancelled."""
 
 
+class EncryptedWorkbookError(ValueError):
+    """Raised when an Excel workbook is password-protected and cannot be read."""
+
+
+# Encrypted OOXML workbooks are wrapped in an OLE2 compound file instead of a zip archive.
+_OLE2_SIGNATURE = bytes.fromhex("D0CF11E0A1B11AE1")
+
+
 class DataFrameReader(Protocol):
     """Protocol for functions that read a DataFrame from a file path."""
 
@@ -303,6 +311,7 @@ class FileLoader:
             FileNotFoundError: If the path cannot be resolved.
             ValueError: If the file format is unsupported.
             OperationCancelledError: If cancellation is requested.
+            EncryptedWorkbookError: If an Excel workbook is password-protected.
             Exception: If the underlying reader fails.
         """
         self._logger.debug(
@@ -366,6 +375,14 @@ class FileLoader:
                 corr_id,
                 fmt_path(path),
                 suffix,
+            )
+            raise
+
+        except EncryptedWorkbookError:
+            self._logger.warning(
+                "FileLoader: password-protected workbook is not supported (corr=%s, path=%s)",
+                corr_id,
+                fmt_path(path),
             )
             raise
 
@@ -641,6 +658,26 @@ class FileLoader:
     # ================================================================
     # Excel reader (streaming)
     # ================================================================
+    @staticmethod
+    def _raise_if_encrypted_xlsx(path: Path) -> None:
+        """Raise if an .xlsx file is an encrypted OLE2 container.
+
+        Legacy .xls files are OLE2 by design, so only .xlsx is checked.
+
+        Args:
+            path: Path to the workbook.
+
+        Raises:
+            EncryptedWorkbookError: If the file is a password-protected .xlsx workbook.
+        """
+        if path.suffix.lower() != ".xlsx":
+            return
+        with path.open("rb") as handle:
+            header = handle.read(len(_OLE2_SIGNATURE))
+        if header == _OLE2_SIGNATURE:
+            msg = f"Workbook is password-protected: {path.name}"
+            raise EncryptedWorkbookError(msg)
+
     def _read_excel(self, req: ReadRequest) -> pd.DataFrame:
         """Read XLSX with a streaming approach (openpyxl read_only).
 
@@ -654,6 +691,7 @@ class FileLoader:
                 raise OperationCancelledError(msg)
 
         check_cancel()
+        self._raise_if_encrypted_xlsx(req.path)
         # Try streaming path first
         try:
             from openpyxl import load_workbook

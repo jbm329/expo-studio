@@ -4737,6 +4737,13 @@ Gespeichert unter:
         <translation>Laden der Datei fehlgeschlagen</translation>
     </message>
     <message>
+        <location filename="../../services/file_job_service.py" line="65" />
+        <source>The workbook "{file_name}" is password-protected and cannot be opened.
+Remove the password protection in Excel and try again.</source>
+        <translation>Die Arbeitsmappe "{file_name}" ist kennwortgeschützt und kann nicht geöffnet werden.
+Entfernen Sie den Kennwortschutz in Excel und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
         <location filename="../../services/file_job_service.py" line="64" />
         <source>Loading data from file failed:
 {error}</source>

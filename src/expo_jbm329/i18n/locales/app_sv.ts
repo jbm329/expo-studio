@@ -4737,6 +4737,13 @@ Sparad till:
         <translation>Ladda data från fil misslyckades</translation>
     </message>
     <message>
+        <location filename="../../services/file_job_service.py" line="65" />
+        <source>The workbook "{file_name}" is password-protected and cannot be opened.
+Remove the password protection in Excel and try again.</source>
+        <translation>Arbetsboken "{file_name}" är lösenordsskyddad och kan inte öppnas.
+Ta bort lösenordsskyddet i Excel och försök igen.</translation>
+    </message>
+    <message>
         <location filename="../../services/file_job_service.py" line="64" />
         <source>Loading data from file failed:
 {error}</source>

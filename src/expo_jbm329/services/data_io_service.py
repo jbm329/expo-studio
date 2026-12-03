@@ -17,9 +17,9 @@ from expo_jbm329.services.data_processing import (
     generate_profile_report,
 )
 from expo_jbm329.services.excel_chart import ExcelChartCancelledError, ExcelChartImage
-from expo_jbm329.services.file_loader import FileLoader, OperationCancelledError
+from expo_jbm329.services.file_loader import EncryptedWorkbookError, FileLoader, OperationCancelledError
 from expo_jbm329.services.file_writer import ExportCancelledError, FileWriter
-from expo_jbm329.services.job_result import JobResult
+from expo_jbm329.services.job_result import JobErrorKind, JobResult
 from expo_jbm329.utils.format_utils import fmt_path, fmt_shape
 
 if TYPE_CHECKING:
@@ -187,6 +187,19 @@ class DataIOService:
                 error=None,
                 data=None,
                 corr_id=corr_id,
+            )
+
+        except EncryptedWorkbookError as e:
+            dt = time.perf_counter() - t0
+            return JobResult(
+                ok=False,
+                elapsed=dt,
+                path=resolved_path_str,
+                cancelled=False,
+                error=str(e),
+                data=None,
+                corr_id=corr_id,
+                error_kind=JobErrorKind.ENCRYPTED_WORKBOOK,
             )
 
         except (

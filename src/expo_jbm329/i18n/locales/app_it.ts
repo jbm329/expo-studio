@@ -4737,6 +4737,13 @@ Salvato in:
         <translation>Caricamento dei dati dal file non riuscito</translation>
     </message>
     <message>
+        <location filename="../../services/file_job_service.py" line="65" />
+        <source>The workbook "{file_name}" is password-protected and cannot be opened.
+Remove the password protection in Excel and try again.</source>
+        <translation>La cartella di lavoro "{file_name}" è protetta da password e non può essere aperta.
+Rimuovi la protezione con password in Excel e riprova.</translation>
+    </message>
+    <message>
         <location filename="../../services/file_job_service.py" line="64" />
         <source>Loading data from file failed:
 {error}</source>

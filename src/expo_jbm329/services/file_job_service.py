@@ -62,7 +62,10 @@ class FileJobService:
     TR_LOADING_DATA_FILE = QT_TR_NOOP("Loading data from file: {file_name} …")
     TR_LOADING_DATA_FAILED = QT_TR_NOOP("Loading data from file failed")
     TR_LOADING_DATA_FAILED_ERROR = QT_TR_NOOP("Loading data from file failed:\n{error}")
-
+    TR_ENCRYPTED_WORKBOOK = QT_TR_NOOP(
+        'The workbook "{file_name}" is password-protected and cannot be opened.\n'
+        "Remove the password protection in Excel and try again."
+    )
     TR_OPENED_DATA_FILE_ELAPSED = QT_TR_NOOP(
         "Completed: Opened file {file_name} - {rows} rows, {columns} columns ({elapsed_time})"
     )
@@ -294,7 +297,7 @@ class FileJobService:
         """
         from pathlib import Path as _Path
 
-        from expo_jbm329.services.job_result import JobResult
+        from expo_jbm329.services.job_result import JobErrorKind, JobResult
 
         corr_eff = (getattr(payload, "corr_id", None) if isinstance(payload, JobResult) else None) or corr
 
@@ -329,6 +332,26 @@ class FileJobService:
 
             if not self._is_shutting_down():
                 self._set_status(self._tr(self.TR_LOADING_DATA_CANCELLED), 6000)
+            return
+
+        if payload.error_kind is JobErrorKind.ENCRYPTED_WORKBOOK:
+            self._logger.warning(
+                "FileJobService: password-protected workbook not supported (corr=%s, path=%s, tab_id=%s)",
+                corr_eff,
+                fmt_path(path),
+                pending_tab_id,
+            )
+
+            if pending_tab_id is not None:
+                self._results.remove_pending_tab(pending_tab_id)
+
+            if not self._is_shutting_down():
+                self._set_status(self._tr(self.TR_LOADING_DATA_FAILED), 6000)
+                self._dialogs.warn(
+                    parent=self._parent,
+                    title=self._tr(self.TR_FAILURE),
+                    text=self._tr_fmt(self.TR_ENCRYPTED_WORKBOOK, file_name=_Path(path).name),
+                )
             return
 
         if not payload.ok or payload.data is None:
