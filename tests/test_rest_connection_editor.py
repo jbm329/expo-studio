@@ -7,6 +7,8 @@ from PyQt6.QtWidgets import QListWidgetItem
 
 from expo_jbm329.app.settings.rest_connection_editor import RestConnectionEditor
 from expo_jbm329.gui.dialogs.service.null_dialog_service import NullDialogService
+from expo_jbm329.services.rest.registry import RestConnectionRegistry
+from expo_jbm329.services.rest.scb.service import ScbQueryBuilder, ScbSelection
 
 
 def make_editor() -> RestConnectionEditor:
@@ -343,3 +345,56 @@ def test_saved_scb_get_connection_is_not_converted() -> None:
     assert config.method == "GET"
     assert config.query_params == params
     assert config.json_body is None
+
+
+def test_generated_scb_post_survives_save_editor_reload_and_registry_reload(monkeypatch: pytest.MonkeyPatch) -> None:
+    request = ScbQueryBuilder().build_post_request(
+        name="My SCB connection",
+        table_id="TAB6473",
+        lang="en",
+        selections=[
+            ScbSelection("Region", tuple(f"{code:04}" for code in range(400)), codelist="example"),
+            ScbSelection("Kon", ("1", "2")),
+        ],
+    )
+    editor = make_editor()
+    editor.data = {request.name: {"url": ""}}
+    editor.list_widget.addItem(QListWidgetItem(request.name))
+    editor.list_widget.setCurrentRow(0)
+    editor._apply_helper_result({
+        "url": request.url,
+        "method": request.method,
+        "query_params": dict(request.query_params),
+        "json_body": request.json_body,
+    })
+    written: dict[str, dict[str, object]] = {}
+
+    def fake_write(value: dict[str, dict[str, object]]) -> None:
+        written.update(json.loads(json.dumps(value)))
+
+    monkeypatch.setattr("expo_jbm329.app.settings.rest_connection_editor.write_rest_connections", fake_write)
+
+    editor.save_changes()
+
+    saved = written[request.name]
+    assert saved["method"] == "POST"
+    assert saved["json_body"] == request.json_body
+    assert saved["query_params"] == {"lang": "en"}
+    reloaded = make_editor()
+    reloaded.data = written
+    reloaded.list_widget.addItem(QListWidgetItem(request.name))
+    reloaded.list_widget.setCurrentRow(0)
+    reloaded_request = reloaded._build_request_config(name=request.name)
+    assert reloaded_request.method == "POST"
+    assert reloaded_request.json_body == request.json_body
+    assert reloaded_request.query_params == request.query_params
+    assert reloaded_request.url == request.url
+
+    registry = RestConnectionRegistry()
+    registry.reload_user_connections(written)
+    entry = registry.get(request.name)
+    assert entry is not None
+    assert entry.request.method == "POST"
+    assert entry.request.url == request.url
+    assert entry.request.json_body == request.json_body
+    assert entry.request.query_params == request.query_params

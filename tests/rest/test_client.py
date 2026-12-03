@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import json
 from unittest.mock import MagicMock
 
 import httpx
 import pytest
 
-from expo_jbm329.services.rest.client import fetch_json
+from expo_jbm329.services.rest.client import RestClientError, fetch_json
 from expo_jbm329.services.rest.models import RestAuthConfig, RestRequestConfig, RestRetryConfig
+from expo_jbm329.services.rest.scb.service import ScbQueryBuilder, ScbSelection
 
 
 def test_fetch_json_rejects_bad_auth():
@@ -113,3 +115,45 @@ def test_fetch_json_retries_on_rate_limit_response(monkeypatch):
     assert elapsed >= 0
     assert client.get.call_count == 2
     assert sleep_calls == [0.0]
+
+
+@pytest.mark.parametrize("status_code", [200, 400])
+def test_generated_scb_post_sends_complete_large_selection(
+    monkeypatch: pytest.MonkeyPatch,
+    status_code: int,
+) -> None:
+    config = ScbQueryBuilder().build_post_request(
+        name="Large SCB selection",
+        table_id="TAB6473",
+        selections=[
+            ScbSelection("Region", tuple(f"{code:04}" for code in range(400))),
+            ScbSelection("Kon", ("1", "2")),
+        ],
+    )
+    captured: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(status_code, json={"result": "example"})
+
+    transport = httpx.MockTransport(handle)
+    client_type = httpx.Client
+
+    def fake_client(*, timeout: httpx.Timeout) -> httpx.Client:
+        return client_type(transport=transport, timeout=timeout)
+
+    monkeypatch.setattr(httpx, "Client", fake_client)
+    if status_code == 400:
+        with pytest.raises(RestClientError, match="HTTP 400"):
+            fetch_json(config)
+    else:
+        payload, _elapsed = fetch_json(config)
+        assert payload == {"result": "example"}
+
+    assert len(captured) == 1
+    sent = captured[0]
+    assert sent.method == "POST"
+    assert str(sent.url.copy_with(query=None)) == config.url
+    assert sent.url.query == b"lang=sv"
+    assert sent.headers["content-type"] == "application/json"
+    assert json.loads(sent.content) == config.json_body
