@@ -227,7 +227,19 @@ class SchemaCacheManager:
     def load_schema(
         self, connection_name: str, force_refresh: bool = False, corr_id: str | None = None
     ) -> SchemaCacheEntry:
-        """Load db_name + tables/views. (Columns loaded separately by async prefetch.)."""
+        """Load the database name, tables and views on the calling thread.
+
+        Columns are loaded separately by ``prefetch_columns_async``. A valid
+        cache entry is returned without querying the database.
+
+        Args:
+            connection_name: Configured connection name.
+            force_refresh: Whether to discard the cached entry first.
+            corr_id: Correlation ID for logging.
+
+        Returns:
+            The cached or newly loaded entry.
+        """
         if force_refresh:
             self.clear_for(connection_name)
 
@@ -237,17 +249,66 @@ class SchemaCacheManager:
         if self._status_cb:
             self._status_cb(translate("DbErrors", TR_LOADING_SCHEMA), 0)
 
+        entry = self.fetch_schema(connection_name, corr_id=corr_id)
+        self.commit_schema(connection_name, entry, corr_id=corr_id)
+        return entry
+
+    def fetch_schema(self, connection_name: str, corr_id: str | None = None) -> SchemaCacheEntry:
+        """Read the database name, tables and views without changing the cache.
+
+        Safe to call from a worker thread: it only queries the database and
+        never touches the cache or the UI callbacks. Store the result with
+        ``commit_schema`` on the UI thread.
+
+        Args:
+            connection_name: Configured connection name.
+            corr_id: Correlation ID for logging.
+
+        Returns:
+            A new entry without columns.
+        """
         db_name = get_db_name(connection_name, corr_id=corr_id)
         tables = list_tables(connection_name, corr_id=corr_id) or []
         views = list_views(connection_name, corr_id=corr_id) or []
-
-        entry = SchemaCacheEntry(
-            db_name=db_name,
-            tables=tables,
-            views=views,
-            columns={},
-            loaded_at=time.time(),
+        self._logger.debug(
+            "SchemaCacheManager: schema fetched: '%s' (%d tables, %d views, corr=%s).",
+            connection_name,
+            len(tables),
+            len(views),
+            corr_id,
         )
+        return SchemaCacheEntry(db_name=db_name, tables=tables, views=views, columns={}, loaded_at=time.time())
+
+    def commit_schema(
+        self,
+        connection_name: str,
+        entry: SchemaCacheEntry,
+        *,
+        is_current: Callable[[], bool] | None = None,
+        corr_id: str | None = None,
+    ) -> bool:
+        """Store a fetched schema in the cache. Call on the UI thread.
+
+        Args:
+            connection_name: Configured connection name.
+            entry: Entry returned by ``fetch_schema``.
+            is_current: Returns whether the work that fetched the entry may
+                still apply results, such as a connection generation check.
+                ``None`` always stores the entry.
+            corr_id: Correlation ID for logging.
+
+        Returns:
+            ``True`` if the entry was stored; ``False`` if it was stale.
+        """
+        if is_current is not None and not is_current():
+            # A disconnect or newer connect replaced the work that fetched this entry.
+            self._logger.info(
+                "SchemaCacheManager: stale schema discarded: '%s' (corr=%s).",
+                connection_name,
+                corr_id,
+            )
+            return False
+
         self._cache[connection_name] = entry
 
         if self._status_cb:
@@ -256,12 +317,11 @@ class SchemaCacheManager:
         self._logger.info(
             "SchemaCacheManager: schema loaded: '%s' (%d tables, %d views, corr=%s).",
             connection_name,
-            len(tables),
-            len(views),
+            len(entry.tables),
+            len(entry.views),
             corr_id,
         )
-
-        return entry
+        return True
 
     def set_job_runner(self, runner_callable: Callable[..., Any], corr_id: str | None = None) -> None:
         """Register a callable to run database jobs asynchronously.

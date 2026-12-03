@@ -210,6 +210,57 @@ def test_load_schema_returns_cached_entry_within_ttl():
     assert rec.status == []
 
 
+def _patch_schema_queries(monkeypatch: pytest.MonkeyPatch) -> None:
+    import expo_jbm329.services.schema_cache as sc
+
+    monkeypatch.setattr(sc, "get_db_name", MagicMock(return_value="DB_Conn1"))
+    monkeypatch.setattr(sc, "list_tables", MagicMock(return_value=[{"schema": "dbo", "name": "A"}]))
+    monkeypatch.setattr(sc, "list_views", MagicMock(return_value=None))
+
+
+def test_fetch_schema_reads_without_touching_cache_or_callbacks(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_schema_queries(monkeypatch)
+    mgr, rec = make_manager()
+
+    entry = mgr.fetch_schema("Conn1", corr_id="c1")
+
+    assert entry.db_name == "DB_Conn1"
+    assert entry.tables == [{"schema": "dbo", "name": "A"}]
+    assert entry.views == []
+    assert entry.columns == {}
+    assert mgr.get_cache_for("Conn1") is None
+    assert rec.status == []
+    assert rec.autocomplete == []
+
+
+def test_commit_schema_discards_stale_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_schema_queries(monkeypatch)
+    mgr, rec = make_manager()
+    previous = SchemaCacheEntry(db_name="old")
+    mgr._cache["Conn1"] = previous
+    entry = mgr.fetch_schema("Conn1")
+
+    stored = mgr.commit_schema("Conn1", entry, is_current=lambda: False)
+
+    assert stored is False
+    assert mgr.get_cache_for("Conn1") is previous
+    assert rec.status == []
+
+
+def test_commit_schema_stores_current_entry(monkeypatch: pytest.MonkeyPatch) -> None:
+    _patch_schema_queries(monkeypatch)
+    mgr, rec = make_manager()
+    entry = mgr.fetch_schema("Conn1")
+
+    stored = mgr.commit_schema("Conn1", entry, is_current=lambda: True)
+
+    import expo_jbm329.services.schema_cache as sc
+
+    assert stored is True
+    assert mgr.get_cache_for("Conn1") is entry
+    assert rec.status == [(sc.translate("DbErrors", sc.TR_SCHEMA_READY), 4000)]
+
+
 def test_bulk_prefetch_falls_back_to_batch_when_bulk_empty(monkeypatch):
     mgr, rec = make_manager()
     mgr.reload_settings({"schema_cache": {"ttl_seconds": 300}})
