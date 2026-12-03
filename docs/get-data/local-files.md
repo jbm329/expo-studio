@@ -64,6 +64,13 @@ Percentage formatting is also presentation metadata: a cell stored as `0.25`
 with a `0%` display format loads as `0.25`, not `25`. Mixed numeric/text
 columns retain their stored values for later cleaning and explicit conversion.
 
+**Password-protected workbooks:** Expo Studio cannot open `.xlsx` workbooks
+that require a password to open. Loading stops with a message naming the file
+instead of a technical error. In Excel, choose **File > Info > Protect Workbook >
+Encrypt with Password**, clear the password and save a copy, then open that copy.
+Sheet and workbook-structure protection do not require a password to open and
+do not affect loading.
+
 **Legacy `.xls` limitation:** although `.xls` is listed by the file workflow,
 the current openpyxl reader cannot load this format. Save the workbook as
 `.xlsx` before opening it. This change does not add legacy `.xls` support.
