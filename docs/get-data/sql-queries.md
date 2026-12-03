@@ -19,6 +19,10 @@ for supported connection types, drivers, authentication and testing.
 5. Wait for the query to finish, then select its result tab to review the
    returned rows.
 
+Disconnected connections have no expansion arrow, both when you start the app
+and after you disconnect. Once a connection's schema loads, its expansion
+arrow lets you collapse or expand the loaded database content.
+
 Generating SQL from a table or view only prepares text; it does not run the
 query. A saved SQL file also opens as editor text and needs an associated
 connection before it can run. For editor controls and result-tab behavior, see
