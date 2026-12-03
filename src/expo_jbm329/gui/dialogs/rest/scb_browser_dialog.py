@@ -437,14 +437,17 @@ class ScbBrowserDialog(QDialog):
 
         try:
             builder = ScbQueryBuilder()
-            params = builder.build(
+            request = builder.build_post_request(
+                name=table_id,
                 table_id=table_id,
                 selections=selections,
                 lang=self._current_language(),
             )
             self.result_data = {
-                "url": builder.table_url(table_id),
-                "query_params": params,
+                "url": request.url,
+                "method": request.method,
+                "query_params": dict(request.query_params),
+                "json_body": dict(request.json_body) if request.json_body is not None else None,
             }
         except (
             AttributeError,

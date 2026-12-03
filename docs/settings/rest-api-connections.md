@@ -18,8 +18,9 @@ provider's documentation for its endpoint, parameters, authentication and limits
 
 ![REST API connections dialog showing a saved SCB request, its URL, GET method, response path and JSON query parameters, with Authentication and Pagination collapsed.](../assets/settings/rest_api_connections.png)
 
-*A configured Statistics Sweden request. The URL and parameters depend on the
-chosen table and selections; they are not defaults for other APIs.*
+*A saved Statistics Sweden GET request. Newly generated SCB wizard requests use
+POST instead. The URL and selections depend on the chosen table; they are not
+defaults for other APIs.*
 
 ## Add and save a request {#add-request}
 
@@ -181,21 +182,25 @@ controls, not a complete recommended selection.*
 8. Back in the REST editor, review the generated request, select **Test**, then
    **Save** when satisfied.
 
-Applying replaces **URL**, sets **Method** to **GET** and fills
-**Query params (JSON)** with syntax such as `lang` and `valueCodes[Region]`.
+Applying replaces **URL**, sets **Method** to **POST**, fills
+**Query params (JSON)** with `lang` and replaces **JSON body** with the selected
+variable values. Selections are sent in the body rather than the URL to avoid
+SCB's query-string length limit.
 It does not save, test or load the request. Existing headers, response path,
 authentication and pagination are not reset, so review them when reusing an
 entry. Switching tables or languages in the builder clears its value selections.
 **Cancel** leaves the REST form unchanged.
 
-For example, selections for two regions and two periods generate parameter
-syntax like this; actual variable names and codes come from the chosen table:
+For example, choosing English sets **Query params (JSON)** to `{"lang": "en"}`.
+Selections for two regions and two periods generate a **JSON body** like this;
+actual variable names and codes come from the chosen table:
 
 ```json
 {
-  "lang": "en",
-  "valueCodes[Region]": "01,03",
-  "valueCodes[Tid]": "2026M01,2026M02"
+  "selection": [
+    {"variableCode": "Region", "valueCodes": ["01", "03"]},
+    {"variableCode": "Tid", "valueCodes": ["2026M01", "2026M02"]}
+  ]
 }
 ```
 
@@ -203,6 +208,10 @@ This example represents **4 selected cells**. It illustrates the generated
 syntax, not a complete query guaranteed to work for every SCB table. Unselected
 variables are omitted; the cell counter is not a guarantee of the final response
 size or a substitute for checking the table's required selections.
+
+Existing saved GET connections are not converted automatically. To rebuild one
+as POST, select it in the REST editor, open the SCB query builder, reselect the
+table and values, then apply, test and save the request.
 
 More query builders tailored to specific public REST APIs may be added in the
 future. **SCB is the currently available builder**; other APIs can be configured

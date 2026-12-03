@@ -389,7 +389,9 @@ class RestConnectionEditor(QDialog):
             return
 
         self.url_edit.setText(string_value(result.get("url")))
-        self.method_combo.setCurrentIndex(self.method_combo.findData("GET"))
+        self.method_combo.setCurrentIndex(self.method_combo.findData(string_value(result.get("method"))))
+        self.body_edit.setPlainText(json.dumps(object_or_empty(result.get("json_body")), indent=2))
+        self.body_edit.moveCursor(QTextCursor.MoveOperation.Start)
         self.params_edit.setPlainText(json.dumps(object_or_empty(result.get("query_params")), indent=2))
         self.params_edit.moveCursor(QTextCursor.MoveOperation.Start)
 

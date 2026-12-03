@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+
+import pytest
 from PyQt6.QtWidgets import QListWidgetItem
 
 from expo_jbm329.app.settings.rest_connection_editor import RestConnectionEditor
@@ -231,11 +234,25 @@ def test_save_changes_persists_valid_page_number_pagination(monkeypatch):
     }
 
 
-def test_open_scb_browser_applies_generated_query(monkeypatch):
+@pytest.mark.parametrize("initial_method", ["GET", "POST"])
+def test_open_scb_browser_applies_generated_query(monkeypatch: pytest.MonkeyPatch, initial_method: str) -> None:
     editor = make_editor()
+    editor.method_combo.setCurrentIndex(editor.method_combo.findData(initial_method))
+    if initial_method == "POST":
+        editor.body_edit.setPlainText('{"stale": true}')
+    editor.params_edit.setPlainText('{"valueCodes[Old]": "old"}')
+    editor.headers_edit.setText('{"X-Test": "preserved"}')
+    editor.response_path_edit.setText("data")
+    editor.auth_combo.setCurrentIndex(editor.auth_combo.findData("bearer"))
+    editor.token_edit.setText("example-token")
+    editor.pagination_combo.setCurrentIndex(editor.pagination_combo.findData("page_number"))
+    editor.page_param_edit.setText("page")
+    editor.start_page_edit.setText("1")
+    editor.list_widget.addItem(QListWidgetItem("My connection"))
+    body = {"selection": [{"variableCode": "Region", "valueCodes": ["01", "03"]}]}
 
     class FakeDialog:
-        def __init__(self, parent=None, dialogs=None):
+        def __init__(self, parent: object = None, dialogs: object = None) -> None:
             self.parent = parent
             self.dialogs = dialogs
 
@@ -245,11 +262,9 @@ def test_open_scb_browser_applies_generated_query(monkeypatch):
         def get_result(self):
             return {
                 "url": "https://statistikdatabasen.scb.se/api/v2/tables/TAB6471/data",
-                "query_params": {
-                    "lang": "sv",
-                    "outputFormat": "json-stat2",
-                    "valueCodes[Region]": "01,03",
-                },
+                "method": "POST",
+                "query_params": {"lang": "sv"},
+                "json_body": body,
             }
 
     monkeypatch.setattr(
@@ -260,5 +275,71 @@ def test_open_scb_browser_applies_generated_query(monkeypatch):
     editor.open_scb_browser()
 
     assert editor.url_edit.text() == "https://statistikdatabasen.scb.se/api/v2/tables/TAB6471/data"
-    assert '"lang": "sv"' in editor.params_edit.toPlainText()
-    assert '"valueCodes[Region]": "01,03"' in editor.params_edit.toPlainText()
+    assert editor.method_combo.currentData() == "POST"
+    assert editor.body_edit.isVisible()
+    assert json.loads(editor.params_edit.toPlainText()) == {"lang": "sv"}
+    assert json.loads(editor.body_edit.toPlainText()) == body
+    config = editor._build_request_config(name="My connection")
+    assert config.name == "My connection"
+    assert config.method == "POST"
+    assert config.json_body == body
+    assert config.query_params == {"lang": "sv"}
+    assert config.headers == {"X-Test": "preserved"}
+    assert config.response_path == "data"
+    assert config.auth is not None
+    assert config.auth.type == "bearer"
+    assert config.auth.token == "example-token"
+    assert config.pagination is not None
+    assert config.pagination.type == "page_number"
+    assert config.pagination.page_param == "page"
+    item = editor.list_widget.item(0)
+    assert item is not None
+    assert item.text() == "My connection"
+
+
+def test_cancel_scb_browser_preserves_editor(monkeypatch: pytest.MonkeyPatch) -> None:
+    editor = make_editor()
+    editor.url_edit.setText("https://example.com")
+    editor.method_combo.setCurrentIndex(editor.method_combo.findData("POST"))
+    editor.body_edit.setPlainText('{"original": true}')
+    editor.params_edit.setPlainText('{"page": "1"}')
+    original = editor._gather_form()
+
+    class CancelledDialog:
+        def __init__(self, parent: object = None, dialogs: object = None) -> None:
+            pass
+
+        def exec(self) -> int:
+            return 0
+
+        def get_result(self) -> None:
+            pytest.fail("Cancelled dialog must not be applied")
+
+    monkeypatch.setattr(
+        "expo_jbm329.app.settings.rest_connection_editor.ScbBrowserDialog",
+        CancelledDialog,
+    )
+
+    editor.open_scb_browser()
+
+    assert editor._gather_form() == original
+
+
+def test_saved_scb_get_connection_is_not_converted() -> None:
+    editor = make_editor()
+    params = {"lang": "sv", "valueCodes[Region]": "01,03"}
+    editor.data = {
+        "Saved GET": {
+            "url": "https://statistikdatabasen.scb.se/api/v2/tables/TAB6471/data",
+            "method": "GET",
+            "query_params": params,
+        },
+    }
+    editor.list_widget.addItem(QListWidgetItem("Saved GET"))
+    editor.list_widget.setCurrentRow(0)
+
+    config = editor._build_request_config(name="Saved GET")
+
+    assert config.method == "GET"
+    assert config.query_params == params
+    assert config.json_body is None
