@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Self
 from PyQt6.QtCore import Qt
 
 from expo_jbm329.app.settings.config_store import read_connections
-from expo_jbm329.db.base import close_connection
+from expo_jbm329.db.base import close_connection, set_connection_guard
 from expo_jbm329.gui.custom_tab_bar import CustomTabBar
 from expo_jbm329.gui.gui_utils import ui_invoke
 from expo_jbm329.services.connection_session_service import ConnectionSessionService
@@ -290,6 +290,8 @@ class WorkbenchServices:
             cancel_scope=app.job_mgr.cancel_scope,
             logger=app.log_service,
         )
+        # Late work for a disconnected connection must fail instead of reconnecting.
+        set_connection_guard(connection_sessions.is_open)
         editor_tab_manager = EditorTabManager(is_connected=connection_sessions.is_connected)
 
         def get_connection_engine(connection_name: str) -> str | None:

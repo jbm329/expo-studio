@@ -31,9 +31,12 @@ from typing import TYPE_CHECKING, cast
 from expo_jbm329.app.settings.config_store import read_connections
 from expo_jbm329.db.core.di import ServiceRegistry
 from expo_jbm329.db.core.errors import (
+    TR_CONNECTION_NOT_OPEN,
+    TR_CONNECTION_NOT_OPEN_HINT,
     TR_COULD_NOT_INIT_CONN,
     TR_INVALID_CONFIG_DUCKDB,
     TR_INVALID_CONFIG_HINT_DUCKDB,
+    ConnectionNotOpenError,
     classify_duckdb,
 )
 from expo_jbm329.db.core.models import ConnectionConfig, EngineKey, ProtocolKey, SqlError, SqlResult, TimeoutConfig
@@ -89,6 +92,7 @@ _registry.register_dialect("duckdb", DuckDbDialect)
 
 _services: dict[str, tuple[DbService, ConnectionConfig]] = {}
 _services_lock = threading.Lock()
+_connection_guard: Callable[[str], bool] | None = None
 _login_timeout_s: int | None = 10
 _query_timeout_s: int | None = 30
 
@@ -350,6 +354,25 @@ def _create_service_with_config(connection_name: str) -> tuple[DbService, Connec
     return svc, cfg
 
 
+def set_connection_guard(is_open: Callable[[str], bool] | None) -> None:
+    """Allow cached backends only for connections the guard reports as open.
+
+    The application installs the connection owner's query so that late work
+    for a disconnected connection fails instead of silently reconnecting.
+    Without a guard every configured connection may open a backend.
+
+    The guard is called while holding the backend cache lock, so it must not
+    call back into this module. Holding the lock means a backend created just
+    before a disconnect is always seen, and closed, by that disconnect.
+
+    Args:
+        is_open: Returns whether a connection may open a backend, or ``None``
+            to remove the guard.
+    """
+    global _connection_guard  # noqa: PLW0603 - module-level facade configuration
+    _connection_guard = is_open
+
+
 def _get_service_with_config(connection_name: str) -> tuple[DbService, ConnectionConfig]:
     """Retrieve (or create) a DbService instance and its config.
 
@@ -363,11 +386,17 @@ def _get_service_with_config(connection_name: str) -> tuple[DbService, Connectio
 
     Returns:
         A tuple of (DbService, ConnectionConfig).
+
+    Raises:
+        ConnectionNotOpenError: If the connection guard reports the connection as not open.
     """
     # UI actions and schema workers may ask for the same connection at once;
     # creating outside the lock could cache one service and orphan the other.
     # Creating a service only builds objects and never opens a connection.
     with _services_lock:
+        guard = _connection_guard
+        if guard is not None and not guard(connection_name):
+            raise ConnectionNotOpenError(connection_name)
         entry = _services.get(connection_name)
         if entry is None:
             entry = _create_service_with_config(connection_name)
@@ -533,6 +562,18 @@ def execute_sql_safe(
             job_id=job_id,
         )
 
+    except ConnectionNotOpenError:
+        logger.warning("Refused to run SQL for '%s': the connection is not connected", connection_name)
+        return SqlResult(
+            ok=False,
+            cancelled=False,
+            error=SqlError(
+                category="connection",
+                code=None,
+                message=TR_CONNECTION_NOT_OPEN,
+                hint=TR_CONNECTION_NOT_OPEN_HINT,
+            ),
+        )
     except _SERVICE_INIT_ERRORS as e:
         return _service_init_failure(connection_name, e)
 
@@ -543,6 +584,8 @@ def probe_connection(connection_name: str, sql_text: str, *, corr_id: str | None
     Testing a connection must not leave a backend open behind the connection
     owner's back, so the probe uses its own service and always disposes it.
     A connection that is open in the schema browser keeps its own backend.
+    The probe is allowed for disconnected connections and ignores the
+    connection guard.
 
     Args:
         connection_name: Logical connection identifier from user configuration.

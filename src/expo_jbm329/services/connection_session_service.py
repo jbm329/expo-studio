@@ -251,6 +251,17 @@ class ConnectionSessionService:
         """
         return self.state(name) == ConnectionState.CONNECTED
 
+    def is_open(self, name: str) -> bool:
+        """Return whether a connection may use a database backend.
+
+        Args:
+            name: Configured connection name.
+
+        Returns:
+            ``True`` while the connection is connecting or connected.
+        """
+        return self.state(name) != ConnectionState.DISCONNECTED
+
     def generation(self, name: str) -> int:
         """Return the latest generation of a connection.
 

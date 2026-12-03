@@ -30,7 +30,9 @@ the same time, and a tab associated with any connected connection can run
 queries; a tab associated with a disconnected connection shows
 **(disconnected)** until you connect it. While its connection is disconnected,
 the tab cannot run queries or use **Update schema**; connect it from the
-**Database connections** panel first.
+**Database connections** panel first. If you disconnect while a query is
+starting, the query stops with the message **The connection is not
+connected.** instead of reconnecting in the background.
 
 If connecting or **Update schema** cannot load the schema, an error message is
 shown and the connection is left disconnected. If only one table's or view's

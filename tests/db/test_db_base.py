@@ -6,12 +6,16 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from expo_jbm329.db import base
+from expo_jbm329.db.core.errors import ConnectionNotOpenError
 from expo_jbm329.db.core.models import ConnectionConfig, SqlError, SqlResult
+from expo_jbm329.services.connection_session_service import ConnectionSessionService
+
+SQLITE_MEMORY = {"name": "c", "db_type": "sqlite", "database": ":memory:"}
 
 
 @pytest.fixture(autouse=True)
 def clear_base_cache():
-    with patch.dict(base._services, {}, clear=True):
+    with patch.dict(base._services, {}, clear=True), patch.object(base, "_connection_guard", None):
         yield
 
 
@@ -294,6 +298,95 @@ def test_probe_connection_disposes_backend_when_execution_raises():
     service.execute_sql.assert_called_once()
     assert service.execute_sql.call_args.kwargs == {"corr_id": "corr"}
     service.dispose.assert_called_once_with()
+
+
+@patch("expo_jbm329.db.base.read_connections", return_value={"c": SQLITE_MEMORY})
+def test_guard_refuses_backend_for_connection_that_is_not_open(_mock_read_connections):
+    guard = MagicMock(return_value=False)
+    base.set_connection_guard(guard)
+
+    with pytest.raises(ConnectionNotOpenError) as excinfo:
+        base._get_service_with_config("c")
+
+    guard.assert_called_once_with("c")
+    assert excinfo.value.connection_name == "c"
+    assert base._services == {}
+
+
+@patch("expo_jbm329.db.base.read_connections", return_value={"c": SQLITE_MEMORY})
+def test_guard_is_consulted_while_holding_the_cache_lock(_mock_read_connections):
+    lock_states: list[bool] = []
+
+    def is_open(_name: str) -> bool:
+        lock_states.append(base._services_lock.locked())
+        return True
+
+    base.set_connection_guard(is_open)
+    base._get_service_with_config("c")
+    base._get_service_with_config("c")
+
+    assert lock_states == [True, True]
+    assert "c" in base._services
+
+
+@patch("expo_jbm329.db.base.read_connections", return_value={"c": SQLITE_MEMORY})
+def test_refused_query_reports_a_translatable_connection_error(_mock_read_connections):
+    base.set_connection_guard(lambda _name: False)
+
+    result = base.execute_sql_safe("c", "SELECT 1")
+
+    assert result.ok is False
+    assert result.cancelled is False
+    assert result.error == SqlError(
+        category="connection",
+        code=None,
+        message=base.TR_CONNECTION_NOT_OPEN,
+        hint=base.TR_CONNECTION_NOT_OPEN_HINT,
+    )
+    assert base._services == {}
+
+
+@patch("expo_jbm329.db.base.read_connections", return_value={"c": SQLITE_MEMORY})
+def test_refused_metadata_requests_do_not_open_a_backend(_mock_read_connections):
+    base.set_connection_guard(lambda _name: False)
+
+    with pytest.raises(ConnectionNotOpenError):
+        base.list_tables("c")
+    assert base.get_db_name("c") == "c"
+    assert base.build_select_star("c", "main", "t") == 'SELECT * FROM "main"."t"'
+    assert base._services == {}
+
+
+@patch("expo_jbm329.db.base.read_connections", return_value={"c": SQLITE_MEMORY})
+def test_probe_connection_ignores_the_guard(_mock_read_connections):
+    base.set_connection_guard(lambda _name: False)
+
+    assert base.probe_connection("c", "SELECT 1").ok is True
+    assert base._services == {}
+
+
+@patch("expo_jbm329.db.base.read_connections", return_value={"c": SQLITE_MEMORY})
+def test_owner_guard_allows_backends_only_while_connection_is_open(_mock_read_connections):
+    sessions = ConnectionSessionService(
+        close_backend=base.close_connection,
+        clear_schema=lambda _name: None,
+        cancel_scope=lambda _scope: 0,
+    )
+    base.set_connection_guard(sessions.is_open)
+    assert base.execute_sql_safe("c", "SELECT 1").error.message == base.TR_CONNECTION_NOT_OPEN
+
+    generation = sessions.begin_connect("c")
+    assert base.list_tables("c") == []
+    sessions.complete_connect("c", generation)
+    service, _ = base._get_service_with_config("c")
+    assert base.execute_sql_safe("c", "SELECT 1").ok is True
+
+    sessions.disconnect("c")
+
+    assert base._services == {}
+    assert service.driver._engines == {}
+    assert base.execute_sql_safe("c", "SELECT 1").error.message == base.TR_CONNECTION_NOT_OPEN
+    assert base._services == {}
 
 
 @patch("expo_jbm329.db.base._get_service_with_config")

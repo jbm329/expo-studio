@@ -42,6 +42,27 @@ class BackendDisposedError(RuntimeError):
         self.connection_name = connection_name
 
 
+class ConnectionNotOpenError(RuntimeError):
+    """Raised when a backend is requested for a connection that is not open.
+
+    Only connections the connection owner reports as connecting or connected
+    may open a backend. This stops late work, such as a query that started
+    just before a disconnect, from silently reconnecting.
+
+    Attributes:
+        connection_name: Name of the connection that is not open.
+    """
+
+    def __init__(self, connection_name: str) -> None:
+        """Initialize the error.
+
+        Args:
+            connection_name: Name of the connection that is not open.
+        """
+        super().__init__(f"The connection '{connection_name}' is not connected.")
+        self.connection_name = connection_name
+
+
 _CODE_RE = re.compile(r"\((\d{3,6})(?:\)|,)")
 _POSTGRES_SQLSTATE_RE = re.compile(
     r"(?:\bsqlstate[=:\s]*|\bpgcode[=:\s]*|[\[\(])([0-9A-Za-z]{5})(?:[\]\)]|\b)",
@@ -191,6 +212,10 @@ TR_EXEC_DISABLED_HINT = QT_TRANSLATE_NOOP("DbErrors", "Enable EXEC in settings o
 TR_UNKNOWN_DATABASE_FAIL = QT_TRANSLATE_NOOP("DbErrors", "Unknown database failure.")
 TR_UNKNOWN_DATABASE_FAIL_HINT = QT_TRANSLATE_NOOP("DbErrors", "Show details in log (DEBUG) or try again.")
 TR_COULD_NOT_INIT_CONN = QT_TRANSLATE_NOOP("DbErrors", "Could not initialize connection.")
+TR_CONNECTION_NOT_OPEN = QT_TRANSLATE_NOOP("DbErrors", "The connection is not connected.")
+TR_CONNECTION_NOT_OPEN_HINT = QT_TRANSLATE_NOOP(
+    "DbErrors", "Connect it in the Database connections panel and try again."
+)
 TR_AMBIGUOUS_COLUMN = QT_TRANSLATE_NOOP("DbErrors", "Ambiguous column reference.")
 TR_AMBIGUOUS_COLUMN_HINT = QT_TRANSLATE_NOOP("DbErrors", "Qualify the column with its table name or alias.")
 
