@@ -16,6 +16,7 @@ from expo_jbm329.db.dialects.mssql import MssqlDialect
 from expo_jbm329.db.dialects.mysql import MySqlDialect
 from expo_jbm329.db.dialects.postgres import PostgresDialect
 from expo_jbm329.db.dialects.sqlite import SqliteDialect
+from expo_jbm329.gui.widgets.schema_tree_widget import SchemaTreeWidget
 from expo_jbm329.services.connection_session_service import (
     ConnectionState,
     connect_job_scope,
@@ -138,8 +139,10 @@ class DummyJobMgr:
         return 0
 
 
-def make_ctrl(resolve_dialect=None, open_object_properties=None, states=None):
-    tree = StubTree()
+def make_ctrl(
+    resolve_dialect=None, open_object_properties=None, states=None, tree_widget: SchemaTreeWidget | None = None
+):
+    tree = StubTree() if tree_widget is None else tree_widget
     schema_mgr = StubSchemaMgr()
     status_msgs: list[tuple[str, int | None]] = []
     inserted_sql: list[str] = []
@@ -196,6 +199,112 @@ def test_refresh_connections_builds_tree():
     assert tree.topLevelItemCount() == 1
     item = tree.topLevelItem(0)
     assert item.text(0) == "Conn1"
+
+
+def test_connection_arrows_follow_loaded_schema_through_reconnect() -> None:
+    states = {"Conn1": ConnectionState.DISCONNECTED}
+    tree = SchemaTreeWidget()
+    ctrl, *_ = make_ctrl(states=states, tree_widget=tree)
+    ctrl.refresh_connections(["Conn1"])
+    node = tree.topLevelItem(0)
+    assert node is not None
+    model = tree.model()
+    assert model is not None
+
+    assert not model.hasChildren(tree.indexFromItem(node))
+    assert not node.isExpanded()
+
+    for _ in range(2):
+        states["Conn1"] = ConnectionState.CONNECTING
+        ctrl.render_connection_state("Conn1")
+        assert not model.hasChildren(tree.indexFromItem(node))
+
+        assert load(ctrl).loaded == 1
+        states["Conn1"] = ConnectionState.CONNECTED
+        ctrl.render_connection_state("Conn1")
+        assert model.hasChildren(tree.indexFromItem(node))
+        assert node.isExpanded()
+        node.setExpanded(False)
+        assert model.hasChildren(tree.indexFromItem(node))
+        node.setExpanded(True)
+
+        states["Conn1"] = ConnectionState.DISCONNECTED
+        ctrl.render_connection_state("Conn1")
+        ctrl.render_connection_state("Conn1")
+        assert node.childCount() == 0
+        assert not model.hasChildren(tree.indexFromItem(node))
+        assert not node.isExpanded()
+        assert node.text(0) == "Conn1"
+        assert not node.font(0).bold()
+
+
+@pytest.mark.parametrize("cancelled", [False, True], ids=["failed", "cancelled"])
+def test_unsuccessful_connect_keeps_connection_arrow_hidden(cancelled: bool, monkeypatch: pytest.MonkeyPatch) -> None:
+    states = {"Conn1": ConnectionState.DISCONNECTED}
+    tree = SchemaTreeWidget()
+    ctrl, _, schema_mgr, *_ = make_ctrl(states=states, tree_widget=tree)
+    ctrl.refresh_connections(["Conn1"])
+    node = tree.topLevelItem(0)
+    assert node is not None
+    states["Conn1"] = ConnectionState.CONNECTING
+    ctrl.render_connection_state("Conn1")
+    ctrl._async_ops.auto_run = False
+    error = ConnectionError("Server unavailable")
+
+    def fail_fetch(_conn: str, corr_id: str | None = None) -> None:
+        raise error
+
+    if not cancelled:
+        monkeypatch.setattr(schema_mgr, "fetch_schema", fail_fetch)
+    outcome = load(ctrl, is_current=lambda: states["Conn1"] == ConnectionState.CONNECTING)
+    if cancelled:
+        states["Conn1"] = ConnectionState.DISCONNECTED
+        ctrl.render_connection_state("Conn1")
+    ctrl._async_ops.complete(ctrl._async_ops.operations[-1])
+    assert outcome.loaded == 0
+    assert len(outcome.failures) == (0 if cancelled else 1)
+
+    states["Conn1"] = ConnectionState.DISCONNECTED
+    ctrl.render_connection_state("Conn1")
+    model = tree.model()
+    assert model is not None
+    assert not model.hasChildren(tree.indexFromItem(node))
+    assert node.childCount() == 0
+    assert not node.isExpanded()
+    assert node.text(0) == "Conn1"
+
+
+@pytest.mark.parametrize("expanded", [False, True], ids=["collapsed", "expanded"])
+def test_connection_list_sync_preserves_other_connection_arrows(expanded: bool) -> None:
+    states = {
+        "Conn1": ConnectionState.CONNECTED,
+        "Conn2": ConnectionState.DISCONNECTED,
+        "New": ConnectionState.DISCONNECTED,
+    }
+    tree = SchemaTreeWidget()
+    ctrl, *_ = make_ctrl(states=states, tree_widget=tree)
+    ctrl.refresh_connections(["Conn1", "Conn2"])
+    assert load(ctrl).loaded == 1
+    connected = tree.topLevelItem(0)
+    disconnected = tree.topLevelItem(1)
+    assert connected is not None
+    assert disconnected is not None
+    database = connected.child(0)
+    connected.setExpanded(expanded)
+
+    ctrl.refresh_connections(["Conn2", "Conn1", "New"])
+
+    assert tree.topLevelItem(0) is disconnected
+    assert tree.topLevelItem(1) is connected
+    assert connected.child(0) is database
+    assert connected.isExpanded() is expanded
+    model = tree.model()
+    assert model is not None
+    assert model.hasChildren(tree.indexFromItem(connected))
+    assert not model.hasChildren(tree.indexFromItem(disconnected))
+    new = tree.topLevelItem(2)
+    assert new is not None
+    assert not model.hasChildren(tree.indexFromItem(new))
 
 
 def test_prefetch_jobs_run_in_the_connection_scope_cancelled_by_teardown():

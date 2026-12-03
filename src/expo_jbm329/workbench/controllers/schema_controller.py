@@ -429,7 +429,7 @@ class SchemaController:
                 "connected": False,
             },
         )
-        item.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
+        item.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.DontShowIndicatorWhenChildless)
         self._render_connection_node(item, name)
         return item
 
@@ -454,8 +454,8 @@ class SchemaController:
 
         This is the only place that decides how a connection node shows its
         state. A connecting node is labeled as connecting. A disconnected node
-        also drops its schema children; a connecting or connected node keeps
-        the children the schema load created.
+        also drops its schema children and resets expansion; a connecting or
+        connected node keeps the children the schema load created.
 
         Args:
             item: The top-level connection node.
@@ -483,6 +483,7 @@ class SchemaController:
 
         if state == ConnectionState.DISCONNECTED:
             item.takeChildren()
+            item.setExpanded(False)
 
     def render_connection_state(self, connection_name: str) -> None:
         """Render a connection node after the connection owner changed its state.
