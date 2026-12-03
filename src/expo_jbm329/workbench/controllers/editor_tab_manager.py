@@ -44,7 +44,6 @@ class EditorTab:
         sql_text: Current SQL text stored for the tab.
         connection_name: Name of the bound database connection, if any.
         state: Current lifecycle state of the tab.
-        last_used_connection: Optional hint for reconnecting or rebinding.
         file_path: Path to the associated file, if any.
         is_dirty: Flag indicating if the tab has unsaved changes.
     """
@@ -54,7 +53,6 @@ class EditorTab:
     sql_text: str = ""
     connection_name: str | None = None
     state: EditorTabState = EditorTabState.UNBOUND
-    last_used_connection: str | None = None
     file_path: str | None = None
     is_dirty: bool = False
 
@@ -145,7 +143,6 @@ class EditorTabManager:
             base_title=title,
             connection_name=connection_name,
             state=self._state_for_connection(connection_name),
-            last_used_connection=connection_name,
         )
 
         self._logger.info(
@@ -318,7 +315,6 @@ class EditorTabManager:
             raise KeyError(msg)
 
         tab.connection_name = connection_name
-        tab.last_used_connection = connection_name
         tab.state = self._state_for_connection(connection_name)
 
     def _state_for_connection(self, connection_name: str | None) -> EditorTabState:
@@ -340,7 +336,7 @@ class EditorTabManager:
     def unbind_tab(self, tab_id: str) -> None:
         """Remove the connection binding from a tab.
 
-        The tab becomes UNBOUND but retains last_used_connection as a hint.
+        The tab becomes UNBOUND.
         """
         tab = self._tabs.get(tab_id)
         if not tab:

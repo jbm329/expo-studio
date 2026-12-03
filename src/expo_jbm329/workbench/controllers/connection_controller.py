@@ -1,8 +1,8 @@
 """Connection controller for managing database connections in the Expo application.
 
-This module provides the ConnectionController class, which handles connection
-selection, schema loading, and related UI state management. It includes several
-Protocol definitions for type-safe callback definitions.
+This module provides the ConnectionController class, which connects,
+disconnects and refreshes database connections through the connection owner
+and starts their background schema loads.
 """
 
 from __future__ import annotations
@@ -55,17 +55,16 @@ class SchemaLoadRequest:
 class ConnectionController:
     """Controller for managing database connections in the Expo application.
 
-    This class handles connection selection, schema loading, and UI state
-    management. It maintains the connection dropdown widget in the toolbar,
-    responds to selection changes, and coordinates with other services to
-    load schemas and update UI state.
+    This class translates connect, refresh and disconnect requests into
+    transitions of the connection owner, starts the schema load for each
+    connect or refresh, and notifies subscribers of state changes.
 
     Connection state is owned by the injected ``ConnectionSessionService``.
     Several connections can be connected at the same time; there is no
     active connection.
 
-    All dependencies are injected as callbacks, ensuring the controller
-    remains decoupled from ExpoStudio implementation details.
+    Dependencies are injected, keeping the controller decoupled from
+    ExpoStudio implementation details.
     """
 
     __slots__ = (
@@ -74,17 +73,15 @@ class ConnectionController:
         "_load_schema",
         "_logger",
         "_on_connection_connected",
-        "_on_connection_list_changed",
         "_sessions",
     )
     """
     Note:
     This controller uses explicit two-phase wiring.
 
-    Certain callbacks (schema loading, schema clearing) are bound
-    after both ConnectionController and SchemaController are created.
-    This is intentional and required to avoid circular construction
-    dependencies in the Qt workbench.
+    The schema loader is bound after both ConnectionController and
+    SchemaController are created. This is intentional and required to avoid
+    circular construction dependencies in the Qt workbench.
     """
 
     def __init__(
@@ -107,7 +104,6 @@ class ConnectionController:
 
         # Wired later (explicitly)
         self._load_schema: Callable[[SchemaLoadRequest], None] | None = None
-        self._on_connection_list_changed: list[Callable[[], None]] = []
         self._on_connection_connected: list[Callable[[str], None]] = []
 
     # ==================================================================
@@ -281,10 +277,6 @@ class ConnectionController:
 
         self._sessions.subscribe(on_session_changed)
 
-    def on_connection_list_changed(self, callback: Callable[[], None]) -> None:
-        """Register a callback to be invoked when connection state changes."""
-        self._on_connection_list_changed.append(callback)
-
     def bind_schema_loader(self, loader: Callable[[SchemaLoadRequest], None]) -> None:
         """Bind the loader that loads and shows a connection's schema in the background.
 
@@ -361,21 +353,3 @@ class ConnectionController:
                 ValueError,
             ):
                 self._logger.exception("ConnectionController: connected callback failed")
-
-    def _emit(self, callbacks: list[Callable[[], None]]) -> None:
-        for cb in callbacks:
-            try:
-                cb()
-            except (
-                AttributeError,
-                ConnectionError,
-                FileNotFoundError,
-                IndexError,
-                KeyError,
-                LookupError,
-                OSError,
-                RuntimeError,
-                TypeError,
-                ValueError,
-            ):
-                self._logger.exception("ConnectionController callback failed")

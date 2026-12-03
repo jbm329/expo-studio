@@ -71,7 +71,7 @@ def test_bind_tab_derives_state_from_connection(connection_name, expected):
     mgr.bind_tab_to_connection(tab.tab_id, connection_name)
 
     assert tab.state == expected
-    assert tab.last_used_connection == connection_name
+    assert tab.connection_name == connection_name
 
 
 def test_file_path_and_close():
