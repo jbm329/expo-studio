@@ -4737,6 +4737,13 @@ Zapisano w:
         <translation>Nie udało się wczytać danych z pliku</translation>
     </message>
     <message>
+        <location filename="../../services/file_job_service.py" line="65" />
+        <source>The workbook "{file_name}" is password-protected and cannot be opened.
+Remove the password protection in Excel and try again.</source>
+        <translation>Skoroszyt "{file_name}" jest chroniony hasłem i nie można go otworzyć.
+Usuń ochronę hasłem w programie Excel i spróbuj ponownie.</translation>
+    </message>
+    <message>
         <location filename="../../services/file_job_service.py" line="64" />
         <source>Loading data from file failed:
 {error}</source>

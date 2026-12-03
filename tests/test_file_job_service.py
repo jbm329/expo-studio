@@ -3,13 +3,14 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import MagicMock
 
 import pandas as pd
 import pytest
 
 from expo_jbm329.services.file_job_service import FileJobService
-from expo_jbm329.services.job_result import JobResult
+from expo_jbm329.services.job_result import JobErrorKind, JobResult
 
 
 class DummySignal:
@@ -91,9 +92,13 @@ class DummyResults:
 class DummyDialogService:
     def __init__(self):
         self.critical_calls = []
+        self.warn_calls = []
 
     def critical(self, **kwargs):
         self.critical_calls.append(kwargs)
+
+    def warn(self, **kwargs: Any) -> None:
+        self.warn_calls.append(kwargs)
 
 
 @pytest.fixture
@@ -189,6 +194,38 @@ def test_on_data_loaded_cancelled_removes_pending_tab(service, tmp_path: Path):
 
     assert results.removed == ["tab-1"]
     assert any("cancelled" in msg.lower() for msg, _ in status_messages)
+
+
+def test_on_data_loaded_encrypted_workbook_shows_warning_not_critical(service: Any, tmp_path: Path) -> None:
+    svc, _, results, dialogs, status_messages, _ = service
+    payload = JobResult(
+        ok=False,
+        elapsed=None,
+        error="technical detail",
+        corr_id="c1",
+        error_kind=JobErrorKind.ENCRYPTED_WORKBOOK,
+    )
+
+    svc._on_data_loaded(payload, str(tmp_path / "secret.xlsx"), pending_tab_id="tab-1")
+
+    assert results.removed == ["tab-1"]
+    assert not dialogs.critical_calls
+    assert len(dialogs.warn_calls) == 1
+    text = dialogs.warn_calls[0]["text"]
+    assert "secret.xlsx" in text
+    assert "password-protected" in text
+    assert "technical detail" not in text
+    assert any("failed" in msg.lower() for msg, _ in status_messages)
+
+
+def test_on_data_loaded_generic_failure_still_uses_critical(service: Any, tmp_path: Path) -> None:
+    svc, _, _, dialogs, _, _ = service
+    payload = JobResult(ok=False, elapsed=None, error="boom", corr_id="c1")
+
+    svc._on_data_loaded(payload, str(tmp_path / "data.csv"), pending_tab_id="tab-1")
+
+    assert dialogs.critical_calls
+    assert not dialogs.warn_calls
 
 
 def test_on_data_load_error_removes_pending_tab_and_shows_dialog(service, tmp_path: Path):
