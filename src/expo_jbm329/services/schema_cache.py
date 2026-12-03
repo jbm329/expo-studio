@@ -25,7 +25,6 @@ from expo_jbm329.db.core.errors import (
     TR_AUTOCOMPLETE_READY,
     TR_AUTOCOMPLETE_READY_BULK,
     TR_BULK_FAILED_TRYING_BATCH,
-    TR_LOADING_SCHEMA,
     TR_PREPARING_AUTOCOMPLETE_BATCH,
     TR_PREPARING_AUTOCOMPLETE_BULK,
     TR_SCHEMA_READY,
@@ -223,35 +222,6 @@ class SchemaCacheManager:
         if not entry:
             return False
         return (time.time() - entry.loaded_at) < self._ttl_seconds
-
-    def load_schema(
-        self, connection_name: str, force_refresh: bool = False, corr_id: str | None = None
-    ) -> SchemaCacheEntry:
-        """Load the database name, tables and views on the calling thread.
-
-        Columns are loaded separately by ``prefetch_columns_async``. A valid
-        cache entry is returned without querying the database.
-
-        Args:
-            connection_name: Configured connection name.
-            force_refresh: Whether to discard the cached entry first.
-            corr_id: Correlation ID for logging.
-
-        Returns:
-            The cached or newly loaded entry.
-        """
-        if force_refresh:
-            self.clear_for(connection_name)
-
-        if self.is_cache_valid(connection_name):
-            return self._cache[connection_name]
-
-        if self._status_cb:
-            self._status_cb(translate("DbErrors", TR_LOADING_SCHEMA), 0)
-
-        entry = self.fetch_schema(connection_name, corr_id=corr_id)
-        self.commit_schema(connection_name, entry, corr_id=corr_id)
-        return entry
 
     def fetch_schema(self, connection_name: str, corr_id: str | None = None) -> SchemaCacheEntry:
         """Read the database name, tables and views without changing the cache.

@@ -3676,16 +3676,11 @@ Consulte los registros para obtener más información.</translation>
     </message>
     <message>
         <location filename="../../db/core/errors.py" line="228" />
-        <source>Loading schema…</source>
-        <translation>Cargando el esquema…</translation>
-    </message>
-    <message>
-        <location filename="../../db/core/errors.py" line="229" />
         <source>Schema ready.</source>
         <translation>Esquema listo.</translation>
     </message>
     <message>
-        <location filename="../../services/schema_cache.py" line="188" />
+        <location filename="../../services/schema_cache.py" line="187" />
         <source>Settings for schema cache updated.</source>
         <translation>Se actualizaron los ajustes de la caché del esquema.</translation>
     </message>
@@ -3718,6 +3713,10 @@ Consulte los registros para obtener más información.</translation>
         <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="25" />
         <source>The object changed while its properties were being loaded. Retry the request.</source>
         <translation>El objeto cambió mientras se cargaban sus propiedades. Vuelva a intentarlo.</translation>
+    </message>
+    <message>
+        <source>Loading schema…</source>
+        <translation type="vanished">Cargando el esquema…</translation>
     </message>
 </context><context>
     <name>DerivedColumnController</name>
@@ -4386,17 +4385,17 @@ Hay cambios sin guardar en {dirty_tabs} pestañas.
 </context><context>
     <name>EditorTabManager</name>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="76" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="74" />
         <source>Query</source>
         <translation>Consulta</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="77" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="75" />
         <source>no connection</source>
         <translation>sin conexión</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="78" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="76" />
         <source>disconnected</source>
         <translation>desconectado</translation>
     </message>

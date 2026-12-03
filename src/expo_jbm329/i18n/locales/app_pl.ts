@@ -3676,16 +3676,11 @@ Więcej informacji można znaleźć w dziennikach.</translation>
     </message>
     <message>
         <location filename="../../db/core/errors.py" line="228" />
-        <source>Loading schema…</source>
-        <translation>Wczytywanie schematu…</translation>
-    </message>
-    <message>
-        <location filename="../../db/core/errors.py" line="229" />
         <source>Schema ready.</source>
         <translation>Schemat jest gotowy.</translation>
     </message>
     <message>
-        <location filename="../../services/schema_cache.py" line="188" />
+        <location filename="../../services/schema_cache.py" line="187" />
         <source>Settings for schema cache updated.</source>
         <translation>Zaktualizowano ustawienia pamięci podręcznej schematu.</translation>
     </message>
@@ -3718,6 +3713,10 @@ Więcej informacji można znaleźć w dziennikach.</translation>
         <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="25" />
         <source>The object changed while its properties were being loaded. Retry the request.</source>
         <translation>Obiekt został zmieniony podczas ładowania jego właściwości. Ponów żądanie.</translation>
+    </message>
+    <message>
+        <source>Loading schema…</source>
+        <translation type="vanished">Wczytywanie schematu…</translation>
     </message>
 </context><context>
     <name>DerivedColumnController</name>
@@ -4386,17 +4385,17 @@ Czy kontynuować?</translation>
 </context><context>
     <name>EditorTabManager</name>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="76" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="74" />
         <source>Query</source>
         <translation>Zapytanie</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="77" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="75" />
         <source>no connection</source>
         <translation>brak połączenia</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="78" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="76" />
         <source>disconnected</source>
         <translation>rozłączono</translation>
     </message>

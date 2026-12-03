@@ -396,8 +396,13 @@ def test_real_schema_cache_drives_completion_lint_and_reconnect(
             error=MagicMock(),
         )
 
+    def load(connection_name: str) -> schema_cache.SchemaCacheEntry:
+        fetched = manager.fetch_schema(connection_name)
+        manager.commit_schema(connection_name, fetched)
+        return fetched
+
     manager.set_job_runner(runner)
-    entry = manager.load_schema(duckdb_connection)
+    entry = load(duckdb_connection)
     manager.prefetch_columns_async(duckdb_connection)
     assert entry.columns == base.list_all_columns_map(duckdb_connection)
     assert rebuilt and set(rebuilt) == {duckdb_connection}
@@ -430,7 +435,7 @@ def test_real_schema_cache_drives_completion_lint_and_reconnect(
     }
     with patch("expo_jbm329.db.base.read_connections", return_value=configs):
         try:
-            other = manager.load_schema("other-duck")
+            other = load("other-duck")
             manager.prefetch_columns_async("other-duck")
             other_schema = build_schema_dict(asdict(other))
             completer.set_schema(other_schema)
@@ -443,7 +448,7 @@ def test_real_schema_cache_drives_completion_lint_and_reconnect(
             assert manager.get_cache_for(duckdb_connection) is None
             with duckdb.connect(str(duckdb_file)) as connection:
                 connection.execute("ALTER TABLE sales.orders ADD COLUMN refreshed INTEGER")
-            refreshed = manager.load_schema(duckdb_connection, force_refresh=True)
+            refreshed = load(duckdb_connection)
             manager.prefetch_columns_async(duckdb_connection)
             assert refreshed is not entry
             assert manager.get_cache_for("other-duck") is other

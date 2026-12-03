@@ -3676,16 +3676,11 @@ Consultez les journaux pour plus d'informations.</translation>
     </message>
     <message>
         <location filename="../../db/core/errors.py" line="228" />
-        <source>Loading schema…</source>
-        <translation>Chargement du schéma…</translation>
-    </message>
-    <message>
-        <location filename="../../db/core/errors.py" line="229" />
         <source>Schema ready.</source>
         <translation>Schéma prêt.</translation>
     </message>
     <message>
-        <location filename="../../services/schema_cache.py" line="188" />
+        <location filename="../../services/schema_cache.py" line="187" />
         <source>Settings for schema cache updated.</source>
         <translation>Paramètres du cache de schéma mis à jour.</translation>
     </message>
@@ -3718,6 +3713,10 @@ Consultez les journaux pour plus d'informations.</translation>
         <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="25" />
         <source>The object changed while its properties were being loaded. Retry the request.</source>
         <translation>L'objet a été modifié pendant le chargement de ses propriétés. Réessayez la demande.</translation>
+    </message>
+    <message>
+        <source>Loading schema…</source>
+        <translation type="vanished">Chargement du schéma…</translation>
     </message>
 </context><context>
     <name>DerivedColumnController</name>
@@ -4386,17 +4385,17 @@ Continuer ?</translation>
 </context><context>
     <name>EditorTabManager</name>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="76" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="74" />
         <source>Query</source>
         <translation>Requête</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="77" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="75" />
         <source>no connection</source>
         <translation>aucune connexion</translation>
     </message>
     <message>
-        <location filename="../../workbench/controllers/editor_tab_manager.py" line="78" />
+        <location filename="../../workbench/controllers/editor_tab_manager.py" line="76" />
         <source>disconnected</source>
         <translation>déconnecté</translation>
     </message>

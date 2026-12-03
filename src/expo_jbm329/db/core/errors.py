@@ -225,7 +225,6 @@ TR_BULK_FAILED_TRYING_BATCH = QT_TRANSLATE_NOOP("DbErrors", "Could not read sche
 TR_AUTOCOMPLETE_READY_BULK = QT_TRANSLATE_NOOP("DbErrors", "Autocomplete for columns ready ({count} objects via bulk).")
 TR_AUTOCOMPLETE_READY = QT_TRANSLATE_NOOP("DbErrors", "Autocomplete for columns ready.")
 TR_PREPARING_AUTOCOMPLETE_BATCH = QT_TRANSLATE_NOOP("DbErrors", "Preparing autocomplete… {done}/{total}")
-TR_LOADING_SCHEMA = QT_TRANSLATE_NOOP("DbErrors", "Loading schema…")
 TR_SCHEMA_READY = QT_TRANSLATE_NOOP("DbErrors", "Schema ready.")
 
 
