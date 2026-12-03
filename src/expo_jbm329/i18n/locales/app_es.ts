@@ -10944,47 +10944,47 @@ Tiempo: {sec:.2f}s{sample}</translation>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="66" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
         <source>Connect</source>
         <translation>Conectar</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
         <source>Properties</source>
         <translation>Propiedades</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
         <source>Disconnect</source>
         <translation>Desconectar</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
         <source>Loading schema…</source>
         <translation>Cargando el esquema…</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
         <source>Tables</source>
         <translation>Tablas</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
         <source>Views</source>
         <translation>Vistas</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
         <source>Finished loading schema</source>
         <translation>Carga del esquema finalizada</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
         <source>Failure</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
         <source>Could not load schema. 
 
 {error}</source>
@@ -10993,17 +10993,22 @@ Tiempo: {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
         <source>Failed to load schema</source>
         <translation>Error al cargar el esquema</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
         <source>(Columns …)</source>
         <translation>(Columnas …)</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="78" />
+        <source>(Could not load columns)</source>
+        <translation>(No se pudieron cargar las columnas)</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="79" />
         <source>Preloading schema… {done}/{total}</source>
         <translation>Precargando el esquema… {done}/{total}</translation>
     </message>

@@ -75,6 +75,7 @@ class SchemaController:
     TR_COULD_NOT_LOAD_SCHEMA = QT_TR_NOOP("Could not load schema. \n\n{error}")
     TR_FAILED_TO_LOAD_SCHEMA_STATUS = QT_TR_NOOP("Failed to load schema")
     TR_COLUMNS_PLACEHOLDER = QT_TR_NOOP("(Columns …)")
+    TR_COLUMNS_LOAD_FAILED = QT_TR_NOOP("(Could not load columns)")
     TR_PRELOADING_SCHEMA_STATUS = QT_TR_NOOP("Preloading schema… {done}/{total}")
 
     @staticmethod
@@ -487,10 +488,17 @@ class SchemaController:
     def load_schema_tree(self, connection_name: str, force_refresh: bool = False, corr_id: str | None = None) -> None:
         """Load the schema tree for a connection.
 
+        Failures are logged and re-raised without changing the connection's
+        state or showing a message; the caller tears down and reports.
+
         Args:
             connection_name: The name of the connection.
             force_refresh: Whether to force a refresh.
             corr_id: The correlation ID for the operation.
+
+        Raises:
+            AttributeError, ConnectionError, OSError, LookupError, RuntimeError,
+            TypeError, ValueError: If the schema could not be loaded.
         """
         if corr_id is None:
             corr_id = uuid.uuid4().hex
@@ -606,8 +614,9 @@ class SchemaController:
             RuntimeError,
             TypeError,
             ValueError,
-        ) as e:
-            self._handle_schema_error(e, connection_name, self._tr(self.TR_FAILED_TO_LOAD_SCHEMA_STATUS))
+        ):
+            # The caller decides the connection's fate and reports the error after it.
+            self._logger.exception("SchemaController: schema load failed (conn=%s, corr=%s)", connection_name, corr_id)
             raise
 
         finally:
@@ -617,7 +626,8 @@ class SchemaController:
         """Refresh schema for the currently selected connection.
 
         This is the public entry point used by UI actions such as toolbar refresh.
-        Ensures consistent behaviour including state reset and forced reload.
+        A failed reload disconnects the connection before the error is shown,
+        because its schema browser and autocomplete can no longer be trusted.
         """
         conn = self._get_current_connection()
 
@@ -659,9 +669,9 @@ class SchemaController:
             RuntimeError,
             TypeError,
             ValueError,
-        ):
-            # Already handled via _handle_schema_error
-            self._logger.debug("SchemaController: refresh failed (handled)")
+        ) as exc:
+            self._disconnect_connection(conn)
+            self._report_schema_error(exc, conn)
 
     # ==================================================================
     # Tree builders
@@ -774,7 +784,11 @@ class SchemaController:
                 TypeError,
                 ValueError,
             ) as e:
-                self._handle_schema_error(e, conn, self._tr(self.TR_FAILED_TO_LOAD_SCHEMA_STATUS))
+                # One object's metadata failure must not end the connection.
+                self._logger.warning(
+                    "SchemaController: column load failed (conn=%s, obj=%s.%s): %s", conn, schema_name, table_name, e
+                )
+                item.addChild(self._create_column_error_item(e))
                 return
 
             if entry:
@@ -802,6 +816,22 @@ class SchemaController:
             child.setIcon(0, self._icon_service.get("column"))
             child.setFlags(child.flags() | Qt.ItemFlag.ItemIsDragEnabled)
             item.addChild(child)
+
+    def _create_column_error_item(self, error: Exception) -> QTreeWidgetItem:
+        """Create the child shown when a table's or view's columns failed to load.
+
+        The child is a columns placeholder, so expanding the object again retries.
+
+        Args:
+            error: The failure raised while loading the columns.
+
+        Returns:
+            The error child item, with the database error as its tooltip.
+        """
+        item = QTreeWidgetItem([self._tr(self.TR_COLUMNS_LOAD_FAILED)])
+        item.setData(0, Qt.ItemDataRole.UserRole, {"type": "placeholder", "kind": "columns", "error": True})
+        item.setToolTip(0, self._translate_db_error(error))
+        return item
 
     # ==================================================================
     # Handlers
@@ -838,11 +868,10 @@ class SchemaController:
             RuntimeError,
             TypeError,
             ValueError,
-        ):
-            # Error already reported via dialog in load_schema_tree
-            # and the session torn down by the connection owner.
-            # We catch it here to prevent the UI from crashing.
-            self._logger.debug("SchemaController: connect request failed (safely handled)")
+        ) as exc:
+            # The connection owner has already torn the failed session down,
+            # so the modal message cannot interleave with a pending connect.
+            self._report_schema_error(exc, str(name))
 
     def _on_disconnect_requested(self, item: QTreeWidgetItem) -> None:
         """Handle disconnect request for a connection node.
@@ -1036,106 +1065,36 @@ class SchemaController:
     # Error & state
     # ==================================================================
 
-    def _handle_schema_error(self, e: Exception, connection_name: str, status_text: str) -> None:
-        """Handle schema loading error by logging and showing a dialog.
+    def _report_schema_error(self, error: Exception, connection_name: str) -> None:
+        """Show a failed schema load to the user.
+
+        Callers report only after the connection owner has committed any
+        teardown, so this never changes connection state.
 
         Args:
-            e: The exception.
-            connection_name: The connection name.
-            status_text: The status text to show.
+            error: The failure raised while loading the schema.
+            connection_name: The connection whose schema failed to load.
         """
-        self._logger.error("SchemaController: failure (conn=%s): %s", connection_name, e)
-
-        self._reset_connection_state(connection_name)
-
-        # Translate message for UI (supports combined msg + hint from service.py)
-        raw_err = str(e)
-        if "\n\n" in raw_err:
-            parts = raw_err.split("\n\n", 1)
-            translated = f"{translate('DbErrors', parts[0])}\n\n{translate('DbErrors', parts[1])}"
-        else:
-            translated = translate("DbErrors", raw_err)
-
-        text = translate_fmt("SchemaController", self.TR_COULD_NOT_LOAD_SCHEMA, error=translated)
+        self._logger.info("SchemaController: reporting schema failure (conn=%s)", connection_name)
+        text = translate_fmt("SchemaController", self.TR_COULD_NOT_LOAD_SCHEMA, error=self._translate_db_error(error))
         self._dialogs.critical(parent=self._parent, title=self._tr(self.TR_FAILURE), text=text)
-        self._set_status(status_text, 6000)
+        self._set_status(self._tr(self.TR_FAILED_TO_LOAD_SCHEMA_STATUS), 6000)
 
-    def _reset_connection_state(self, connection_name: str) -> None:
-        """Force reset of connection-related state after failure.
+    @staticmethod
+    def _translate_db_error(error: Exception) -> str:
+        """Translate a database error message, including an optional hint.
 
-        Ensures no async jobs or UI states remain active.
+        Args:
+            error: The database failure; ``db.service`` may append a hint after a blank line.
+
+        Returns:
+            The translated message for the UI.
         """
-        try:
-            self._logger.debug("SchemaController: resetting connection state (conn=%s)", connection_name)
-
-            # 1. Disconnect backend connection
-            try:
-                self._disconnect_connection(connection_name)
-            except (
-                AttributeError,
-                ConnectionError,
-                FileNotFoundError,
-                IndexError,
-                KeyError,
-                LookupError,
-                OSError,
-                RuntimeError,
-                TypeError,
-                ValueError,
-            ):
-                self._logger.debug("SchemaController: disconnect failed during reset (ignored)", exc_info=True)
-
-            # 2. Cancel jobs for this scope (if you support this)
-            try:
-                if hasattr(self._job_mgr, "cancel_scope"):
-                    self._job_mgr.cancel_scope(f"load:{connection_name}")
-            except (
-                AttributeError,
-                ConnectionError,
-                FileNotFoundError,
-                IndexError,
-                KeyError,
-                LookupError,
-                OSError,
-                RuntimeError,
-                TypeError,
-                ValueError,
-            ):
-                self._logger.debug("SchemaController: job cancel failed (ignored)", exc_info=True)
-
-            # 3. Reset UI node
-            self.render_connection_state(connection_name)
-
-            # 4. (Optional) clear schema cache
-            try:
-                self._schema_mgr.clear_for(connection_name)
-            except (
-                AttributeError,
-                ConnectionError,
-                FileNotFoundError,
-                IndexError,
-                KeyError,
-                LookupError,
-                OSError,
-                RuntimeError,
-                TypeError,
-                ValueError,
-            ):
-                self._logger.debug("SchemaController: cache invalidate failed (ignored)", exc_info=True)
-
-        except (
-            AttributeError,
-            ConnectionError,
-            FileNotFoundError,
-            IndexError,
-            KeyError,
-            LookupError,
-            OSError,
-            RuntimeError,
-            TypeError,
-            ValueError,
-        ):
-            self._logger.exception("SchemaController: failed to reset connection state")
+        raw_err = str(error)
+        if "\n\n" in raw_err:
+            message, hint = raw_err.split("\n\n", 1)
+            return f"{translate('DbErrors', message)}\n\n{translate('DbErrors', hint)}"
+        return translate("DbErrors", raw_err)
 
     # ==================================================================
     # Double-click

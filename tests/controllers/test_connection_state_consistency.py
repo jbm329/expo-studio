@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import QTabWidget, QTreeWidgetItem, QWidget
 
 from expo_jbm329.db.dialects.sqlite import SqliteDialect
 from expo_jbm329.gui.widgets.schema_tree_widget import SchemaTreeWidget
-from expo_jbm329.services.connection_session_service import ConnectionSessionService
+from expo_jbm329.services.connection_session_service import ConnectionSessionService, ConnectionState
 from expo_jbm329.services.schema_cache import SchemaCacheEntry
 from expo_jbm329.services.schema_model import build_schema_dict
 from expo_jbm329.workbench.controllers import schema_controller
@@ -81,6 +81,7 @@ class Workbench:
     tab_manager: EditorTabManager
     tree: SchemaTreeWidget
     close_db: MagicMock
+    critical: MagicMock
 
     def node(self, name: str) -> QTreeWidgetItem:
         for index in range(self.tree.topLevelItemCount()):
@@ -160,6 +161,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
     editor_panel.on_active_tab_changed(editor_panel.update_autocomplete_for_active_tab)
 
     tree = SchemaTreeWidget()
+    critical = MagicMock()
     schema = SchemaController(
         parent_widget=QWidget(),
         tree_widget=tree,
@@ -175,7 +177,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         get_current_connection=tab_manager.get_runnable_connection_for_active_tab,
         connection_state=sessions.state,
         restore_baseline_status=lambda: None,
-        dialogs=SimpleNamespace(critical=MagicMock()),
+        dialogs=SimpleNamespace(critical=critical),
         resolve_dialect=lambda _connection: SqliteDialect(),
     )
     connections.bind_schema_loader(schema.load_schema_tree)
@@ -186,7 +188,7 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         schema=schema,
     )
     schema.refresh_connections(connections.get_connection_names())
-    return Workbench(connections, sessions, schema, editor_panel, tab_manager, tree, close_db)
+    return Workbench(connections, sessions, schema, editor_panel, tab_manager, tree, close_db, critical)
 
 
 def test_connecting_several_connections_keeps_each_connected(workbench: Workbench) -> None:
@@ -360,7 +362,6 @@ def test_duplicating_disconnected_tab_keeps_it_disconnected(workbench: Workbench
     assert duplicate.state == EditorTabState.DISCONNECTED
 
 
-@pytest.mark.xfail(strict=True, reason="A failed column lookup disconnects the whole connection")
 def test_failed_column_lookup_keeps_connection_open(workbench: Workbench, monkeypatch: pytest.MonkeyPatch) -> None:
     def fail_list_columns(_connection: str, _schema: str, _table: str) -> list[dict[str, str]]:
         msg = "no such table: main.orders"
@@ -373,5 +374,44 @@ def test_failed_column_lookup_keeps_connection_open(workbench: Workbench, monkey
     workbench.schema._on_item_expanded(view_item)
 
     workbench.close_db.assert_not_called()
+    workbench.critical.assert_not_called()
     assert workbench.is_connected("Sales")
     assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.BOUND]
+    error_item = view_item.child(0)
+    assert error_item is not None
+    assert error_item.text(0) == "(Could not load columns)"
+    assert error_item.toolTip(0) == "no such table: main.orders"
+
+    monkeypatch.setattr(schema_controller, "list_columns", lambda *_args: [{"COLUMN_NAME": "id"}])
+    workbench.schema._on_item_expanded(view_item)
+
+    assert view_item.childCount() == 1
+    assert view_item.child(0).data(0, Qt.ItemDataRole.UserRole)["column"] == "id"
+
+
+def test_failed_connect_is_reported_once_after_teardown(workbench: Workbench) -> None:
+    workbench.connect("Finance")
+    states_when_reported: list[ConnectionState] = []
+    workbench.critical.side_effect = lambda **_kwargs: states_when_reported.append(workbench.sessions.state("Sales"))
+    workbench.schema.schema_mgr.load_schema = MagicMock(side_effect=ConnectionError("Login failed"))
+
+    workbench.connect("Sales")
+
+    assert states_when_reported == [ConnectionState.DISCONNECTED]
+    assert workbench.sessions.snapshot("Sales").last_error == "Login failed"
+    workbench.close_db.assert_called_once_with("Sales")
+    assert not workbench.is_connected("Sales")
+    assert workbench.is_connected("Finance")
+
+
+def test_failed_refresh_disconnects_and_reports(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    workbench.activate("Sales")
+    workbench.schema.schema_mgr.load_schema = MagicMock(side_effect=OSError("server went away"))
+
+    workbench.schema.refresh_current_schema()
+
+    workbench.critical.assert_called_once()
+    workbench.close_db.assert_called_once_with("Sales")
+    assert not workbench.is_connected("Sales")
+    assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.DISCONNECTED]

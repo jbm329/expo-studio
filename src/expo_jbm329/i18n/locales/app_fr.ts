@@ -10944,47 +10944,47 @@ Durée : {sec:.2f}s{sample}</translation>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="66" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
         <source>Connect</source>
         <translation>Connecter</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
         <source>Properties</source>
         <translation>Propriétés</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
         <source>Disconnect</source>
         <translation>Déconnecter</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
         <source>Loading schema…</source>
         <translation>Chargement du schéma…</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
         <source>Tables</source>
         <translation>Tables</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
         <source>Views</source>
         <translation>Vues</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
         <source>Finished loading schema</source>
         <translation>Chargement du schéma terminé</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
         <source>Failure</source>
         <translation>Échec</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
         <source>Could not load schema. 
 
 {error}</source>
@@ -10993,17 +10993,22 @@ Durée : {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
         <source>Failed to load schema</source>
         <translation>Échec du chargement du schéma</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
         <source>(Columns …)</source>
         <translation>(Colonnes …)</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="78" />
+        <source>(Could not load columns)</source>
+        <translation>(Impossible de charger les colonnes)</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="79" />
         <source>Preloading schema… {done}/{total}</source>
         <translation>Préchargement du schéma… {done}/{total}</translation>
     </message>

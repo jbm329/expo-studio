@@ -107,10 +107,10 @@ def test_schema_error_and_progress_use_explicit_formatting_context(monkeypatch):
     ctrl, _, _, _, status, dialogs, _, _ = make_ctrl()
     formatter = MagicMock(wraps=translate_fmt)
     monkeypatch.setattr(schema_controller, "translate_fmt", formatter)
-    monkeypatch.setattr(SchemaController, "_reset_connection_state", lambda _self, _connection: None)
 
-    ctrl._handle_schema_error(ValueError("failure {literal} %1"), "Conn1", "Failed")
+    ctrl._report_schema_error(ValueError("failure {literal} %1"), "Conn1")
     assert dialogs.critical.call_args.kwargs["text"] == "Could not load schema. \n\nfailure {literal} %1"
+    assert status[-1] == ("Failed to load schema", 6000)
     ctrl._on_schema_progress_ui(2, 5)
     assert status[-1] == ("Preloading schema… 2/5", 1500)
     assert [call.args[0] for call in formatter.call_args_list] == ["SchemaController", "SchemaController"]

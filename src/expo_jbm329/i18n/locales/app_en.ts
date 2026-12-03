@@ -10732,64 +10732,69 @@ Time: {sec:.2f}s{sample}</source>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="66" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
         <source>Connect</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
         <source>Properties</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
         <source>Disconnect</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
         <source>Loading schema…</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
         <source>Tables</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
         <source>Views</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
         <source>Finished loading schema</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
         <source>Failure</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
         <source>Could not load schema. 
 
 {error}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
         <source>Failed to load schema</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
         <source>(Columns …)</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="78" />
+        <source>(Could not load columns)</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="79" />
         <source>Preloading schema… {done}/{total}</source>
         <translation type="unfinished" />
     </message>

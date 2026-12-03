@@ -10944,47 +10944,47 @@ Dauer: {sec:.2f}s{sample}</translation>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="66" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
         <source>Connect</source>
         <translation>Verbinden</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="67" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
         <source>Properties</source>
         <translation>Eigenschaften</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="68" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
         <source>Disconnect</source>
         <translation>Trennen</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="69" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
         <source>Loading schema…</source>
         <translation>Schema wird geladen …</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="70" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
         <source>Tables</source>
         <translation>Tabellen</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
         <source>Views</source>
         <translation>Ansichten</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
         <source>Finished loading schema</source>
         <translation>Laden des Schemas abgeschlossen</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
         <source>Failure</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
         <source>Could not load schema. 
 
 {error}</source>
@@ -10993,17 +10993,22 @@ Dauer: {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
         <source>Failed to load schema</source>
         <translation>Schema konnte nicht geladen werden</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
         <source>(Columns …)</source>
         <translation>(Spalten …)</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="78" />
+        <source>(Could not load columns)</source>
+        <translation>(Spalten konnten nicht geladen werden)</translation>
+    </message>
+    <message>
+        <location filename="..\..\workbench\controllers\schema_controller.py" line="79" />
         <source>Preloading schema… {done}/{total}</source>
         <translation>Schema wird vorab geladen … {done}/{total}</translation>
     </message>
