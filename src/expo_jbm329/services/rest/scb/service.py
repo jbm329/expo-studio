@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from expo_jbm329.services.rest.models import RestRequestConfig
+
 
 class ScbQueryError(ValueError):
     """Raised when an SCB query cannot be built."""
@@ -13,8 +15,8 @@ class ScbQueryError(ValueError):
 class ScbSelection:
     """A single SCB variable selection.
 
-    The selected values are encoded as a comma-separated list in the final
-    PxWeb query parameters, matching the SCB API contract.
+    Values retain their order and leading zeros when encoded as GET query
+    parameters or a POST selection body.
     """
 
     variable: str
@@ -38,7 +40,7 @@ class ScbSelection:
 
 
 class ScbQueryBuilder:
-    """Build valid SCB PxWeb query parameters for table downloads."""
+    """Build valid SCB PxWeb GET parameters and POST requests for table downloads."""
 
     MAX_SELECTED_CELLS = 10_000
 
@@ -49,13 +51,12 @@ class ScbQueryBuilder:
         selections: list[ScbSelection] | tuple[ScbSelection, ...],
         lang: str = "sv",
     ) -> dict[str, str]:
-        """Build SCB query parameters from a table id and selected values.
+        """Build SCB GET query parameters from a table id and selected values.
 
         Args:
             table_id: SCB table id such as "TAB6471".
             selections: Variable choices to include in the query.
             lang: Language code such as "sv" or "en".
-            output_format: SCB response format. Defaults to "json-stat2".
 
         Returns:
             Dictionary of query parameters suitable for httpx or requests.
@@ -63,18 +64,72 @@ class ScbQueryBuilder:
         Raises:
             ScbQueryError: If the parameters are invalid.
         """
-        cleaned_table_id = str(table_id).strip()
-        if not cleaned_table_id:
-            msg = "SCB table id must not be empty"
-            raise ScbQueryError(msg)
-
-        if not selections:
-            msg = "At least one SCB selection is required"
-            raise ScbQueryError(msg)
+        self.table_url(table_id)
+        self._validate_selections(selections)
 
         params: dict[str, str] = {
             "lang": str(lang).strip() or "sv",
         }
+
+        for selection in selections:
+            name = str(selection.variable).strip()
+            params[f"valueCodes[{name}]"] = ",".join(selection.values)
+            if selection.codelist:
+                params[f"codelist[{name}]"] = str(selection.codelist).strip()
+
+        return params
+
+    def build_post_request(
+        self,
+        *,
+        name: str,
+        table_id: str,
+        selections: list[ScbSelection] | tuple[ScbSelection, ...],
+        lang: str = "sv",
+    ) -> RestRequestConfig:
+        """Build an SCB POST request with selected values in its JSON body.
+
+        Args:
+            name: Nonempty name for the REST request.
+            table_id: SCB table id such as "TAB6471".
+            selections: Variable choices to include in the request body.
+            lang: Language code such as "sv" or "en".
+
+        Returns:
+            Validated request configuration for the existing REST client.
+
+        Raises:
+            ScbQueryError: If the table id or selections are invalid.
+            ValueError: If the request name is empty.
+        """
+        url = self.table_url(table_id)
+        self._validate_selections(selections)
+
+        body_selections: list[dict[str, object]] = []
+        for selection in selections:
+            entry: dict[str, object] = {
+                "variableCode": selection.variable,
+                "valueCodes": list(selection.values),
+            }
+            if selection.codelist:
+                entry["codelist"] = str(selection.codelist).strip()
+            body_selections.append(entry)
+
+        request = RestRequestConfig(
+            name=name.strip(),
+            url=url,
+            method="POST",
+            query_params={"lang": str(lang).strip() or "sv"},
+            json_body={"selection": body_selections},
+        )
+        request.validate()
+        return request
+
+    def _validate_selections(self, selections: list[ScbSelection] | tuple[ScbSelection, ...]) -> None:
+        """Validate variable uniqueness and the selected-cell limit for either method."""
+        if not selections:
+            msg = "At least one SCB selection is required"
+            raise ScbQueryError(msg)
 
         seen: set[str] = set()
         selected_cells = 1
@@ -89,9 +144,6 @@ class ScbQueryBuilder:
             seen.add(name)
 
             selected_cells *= len(selection.values)
-            params[f"valueCodes[{name}]"] = ",".join(selection.values)
-            if selection.codelist:
-                params[f"codelist[{name}]"] = str(selection.codelist).strip()
 
         if selected_cells > self.MAX_SELECTED_CELLS:
             msg_0 = (
@@ -100,8 +152,6 @@ class ScbQueryBuilder:
                 "or split the query into smaller parts."
             )
             raise ScbQueryError(msg_0)
-
-        return params
 
     @staticmethod
     def table_url(table_id: str) -> str:
