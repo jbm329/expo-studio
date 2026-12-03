@@ -95,6 +95,7 @@ class SchemaController:
     TR_COLUMNS_PLACEHOLDER = QT_TR_NOOP("(Columns …)")
     TR_COLUMNS_LOAD_FAILED = QT_TR_NOOP("(Could not load columns)")
     TR_PRELOADING_SCHEMA_STATUS = QT_TR_NOOP("Preloading schema… {done}/{total}")
+    TR_CONNECTING_NODE = QT_TR_NOOP("{connection} (connecting…)")
 
     @staticmethod
     def _tr(text: str) -> str:
@@ -449,11 +450,12 @@ class SchemaController:
         return self._connection_nodes_by_name().get(connection_name)
 
     def _render_connection_node(self, item: QTreeWidgetItem, connection_name: str) -> None:
-        """Render a connection node's state, icon and font from the connection owner.
+        """Render a connection node's state, label, icon and font from the connection owner.
 
         This is the only place that decides how a connection node shows its
-        state. A disconnected node also drops its schema children; a connecting
-        or connected node keeps the children the schema load created.
+        state. A connecting node is labeled as connecting. A disconnected node
+        also drops its schema children; a connecting or connected node keeps
+        the children the schema load created.
 
         Args:
             item: The top-level connection node.
@@ -469,6 +471,10 @@ class SchemaController:
                 Qt.ItemDataRole.UserRole,
                 {**meta, "connected": connected},
             )
+        if state == ConnectionState.CONNECTING:
+            item.setText(0, translate_fmt("SchemaController", self.TR_CONNECTING_NODE, connection=connection_name))
+        else:
+            item.setText(0, connection_name)
         item.setIcon(0, self._icon_service.get("connected" if connected else "disconnected"))
 
         font = item.font(0)
@@ -939,13 +945,14 @@ class SchemaController:
         if not isinstance(name_obj, str):
             return
         name = name_obj
-        connected = self._connection_state(name) == ConnectionState.CONNECTED
+        # A connecting connection offers Disconnect, which cancels the attempt.
+        is_open = self._connection_state(name) != ConnectionState.DISCONNECTED
 
         self._logger.debug(
-            "SchemaController: context menu requested (type=%s, obj=%s, connected=%s)",
+            "SchemaController: context menu requested (type=%s, obj=%s, open=%s)",
             meta.get("type"),
             name,
-            connected,
+            is_open,
         )
 
         menu = QMenu(self._parent)
@@ -958,7 +965,7 @@ class SchemaController:
         if viewport is None:
             return
 
-        if connected:
+        if is_open:
             act_disconnect = menu.addAction(self._tr(self.TR_DISCONNECT))
             chosen = menu.exec(viewport.mapToGlobal(pos))
             if chosen == act_disconnect:

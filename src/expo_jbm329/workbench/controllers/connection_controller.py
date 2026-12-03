@@ -203,10 +203,11 @@ class ConnectionController:
         self._reload_connected(name, loader, force_refresh=True, scope=schema_job_scope(name), on_failed=on_failed)
 
     def disconnect(self, name: str) -> None:
-        """Disconnect a database connection.
+        """Disconnect a database connection, or cancel an attempt that is still connecting.
 
         Teardown failures are logged by the session owner, not raised. Other
-        connections stay connected.
+        connections stay connected. A cancelled attempt's schema load is
+        discarded when it finishes.
 
         Args:
             name: Configured connection name.

@@ -86,13 +86,28 @@ class FakeSchemaCache:
 
 
 class SyncAsyncOps:
-    """Runs each job at once and delivers its signals like a finished background job."""
+    """Runs each job at once, or later when deferred, and delivers its signals like a finished background job."""
 
     def __init__(self) -> None:
         self.operations: list[dict[str, Any]] = []
+        self.pending: list[dict[str, Any]] = []
+        self.defer = False
 
     def run_operation(self, **kwargs: Any) -> object:
         self.operations.append(kwargs)
+        if self.defer:
+            self.pending.append(kwargs)
+        else:
+            self.complete(kwargs)
+        return SimpleNamespace()
+
+    def complete_pending(self) -> None:
+        pending, self.pending = self.pending, []
+        for operation in pending:
+            self.complete(operation)
+
+    @staticmethod
+    def complete(kwargs: dict[str, Any]) -> None:
         result = kwargs["work"]()
         stale_check = kwargs.get("stale_check")
         if stale_check is None or not stale_check():
@@ -100,7 +115,6 @@ class SyncAsyncOps:
         on_finished = kwargs.get("on_finished")
         if on_finished is not None:
             on_finished()
-        return SimpleNamespace()
 
 
 class QIconService:
@@ -120,16 +134,17 @@ class Workbench:
     critical: MagicMock
 
     def node(self, name: str) -> QTreeWidgetItem:
+        # The label can carry a state suffix; the node's metadata keeps the connection name.
         for index in range(self.tree.topLevelItemCount()):
             item = self.tree.topLevelItem(index)
-            if item is not None and item.text(0) == name:
+            if item is not None and item.data(0, Qt.ItemDataRole.UserRole)["name"] == name:
                 return item
         msg = f"No connection node named {name}"
         raise AssertionError(msg)
 
     def node_names(self) -> list[str]:
         items = [self.tree.topLevelItem(index) for index in range(self.tree.topLevelItemCount())]
-        return [item.text(0) for item in items if item is not None]
+        return [item.data(0, Qt.ItemDataRole.UserRole)["name"] for item in items if item is not None]
 
     def is_connected(self, name: str) -> bool:
         node = self.node(name)
@@ -307,6 +322,42 @@ def test_disconnect_during_schema_load_leaves_connection_disconnected(workbench:
     assert cache.get_cache_for("Sales") is None
     assert workbench.tabs_for("Sales") == []
     workbench.critical.assert_not_called()
+
+
+def test_connect_shows_connecting_until_the_schema_is_loaded(workbench: Workbench) -> None:
+    async_ops = workbench.schema._async_ops
+    async_ops.defer = True
+
+    workbench.connect("Sales")
+
+    assert workbench.sessions.state("Sales") == ConnectionState.CONNECTING
+    assert workbench.node("Sales").text(0) == "Sales (connecting…)"
+    assert workbench.tabs_for("Sales") == []
+
+    async_ops.complete_pending()
+
+    assert workbench.is_connected("Sales")
+    assert workbench.node("Sales").text(0) == "Sales"
+    assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.BOUND]
+
+
+def test_disconnect_while_connecting_cancels_the_attempt(workbench: Workbench) -> None:
+    async_ops = workbench.schema._async_ops
+    workbench.connect("Finance")
+    async_ops.defer = True
+    workbench.connect("Sales")
+
+    workbench.disconnect("Sales")
+    async_ops.complete_pending()
+
+    assert workbench.sessions.state("Sales") == ConnectionState.DISCONNECTED
+    assert workbench.node("Sales").text(0) == "Sales"
+    assert workbench.node("Sales").childCount() == 0
+    assert workbench.schema.schema_mgr.get_cache_for("Sales") is None
+    assert workbench.tabs_for("Sales") == []
+    workbench.close_db.assert_called_once_with("Sales")
+    workbench.critical.assert_not_called()
+    assert workbench.is_connected("Finance")
 
 
 @pytest.mark.parametrize("active_tab", ["Sales", "Finance"])

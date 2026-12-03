@@ -5,7 +5,9 @@ connection first; see [Database connections](../settings/database-connections.md
 for supported connection types, drivers, authentication and testing.
 
 1. In the workbench's **Database connections** panel, right-click the saved
-   connection and select **Connect**.
+   connection and select **Connect**. The connection shows **(connecting…)**
+   while its schema loads in the background; you can keep working in the
+   window meanwhile.
 2. Expand the database and its **Tables** or **Views**. Double-click a table or
    view to put a generated `SELECT` statement in an SQL editor tab.
 3. Review the generated statement or write your own query. Confirm the
@@ -32,7 +34,8 @@ queries; a tab associated with a disconnected connection shows
 the tab cannot run queries or use **Update schema**; connect it from the
 **Database connections** panel first. If you disconnect while a query is
 starting, the query stops with the message **The connection is not
-connected.** instead of reconnecting in the background.
+connected.** instead of reconnecting in the background. To cancel a connection
+that is still **(connecting…)**, right-click it and select **Disconnect**.
 
 If connecting or **Update schema** cannot load the schema, an error message is
 shown and the connection is left disconnected. If only one table's or view's

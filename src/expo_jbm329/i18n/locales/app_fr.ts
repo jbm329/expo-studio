@@ -3690,32 +3690,32 @@ Consultez les journaux pour plus d'informations.</translation>
         <translation>Paramètres du cache de schéma mis à jour.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="20" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="20" />
         <source>Object properties retrieval did not complete.</source>
         <translation>La récupération des propriétés de l'objet n'a pas abouti.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="21" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="21" />
         <source>Object properties query returned no result set.</source>
         <translation>La requête des propriétés de l'objet n'a renvoyé aucun jeu de résultats.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="22" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="22" />
         <source>The object does not exist or is not visible in the selected database.</source>
         <translation>L'objet n'existe pas ou n'est pas visible dans la base de données sélectionnée.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="23" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="23" />
         <source>Object columns are no longer available or are not visible.</source>
         <translation>Les colonnes de l'objet ne sont plus disponibles ou ne sont pas visibles.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="24" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="24" />
         <source>The object changed while its properties were being loaded.</source>
         <translation>L'objet a été modifié pendant le chargement de ses propriétés.</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="25" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="25" />
         <source>The object changed while its properties were being loaded. Retry the request.</source>
         <translation>L'objet a été modifié pendant le chargement de ses propriétés. Réessayez la demande.</translation>
     </message>
@@ -10954,47 +10954,47 @@ Durée : {sec:.2f}s{sample}</translation>
 </context><context>
     <name>SchemaController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="71" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="85" />
         <source>Connect</source>
         <translation>Connecter</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="72" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="86" />
         <source>Properties</source>
         <translation>Propriétés</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="73" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="87" />
         <source>Disconnect</source>
         <translation>Déconnecter</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="74" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="88" />
         <source>Loading schema…</source>
         <translation>Chargement du schéma…</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="75" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="89" />
         <source>Tables</source>
         <translation>Tables</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="76" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="90" />
         <source>Views</source>
         <translation>Vues</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="77" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="91" />
         <source>Finished loading schema</source>
         <translation>Chargement du schéma terminé</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="78" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="92" />
         <source>Failure</source>
         <translation>Échec</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="79" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="93" />
         <source>Could not load schema. 
 
 {error}</source>
@@ -11003,34 +11003,39 @@ Durée : {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="80" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="94" />
         <source>Failed to load schema</source>
         <translation>Échec du chargement du schéma</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="81" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="95" />
         <source>(Columns …)</source>
         <translation>(Colonnes …)</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="82" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="96" />
         <source>(Could not load columns)</source>
         <translation>(Impossible de charger les colonnes)</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_controller.py" line="83" />
+        <location filename="../../workbench/controllers/schema_controller.py" line="97" />
         <source>Preloading schema… {done}/{total}</source>
         <translation>Préchargement du schéma… {done}/{total}</translation>
+    </message>
+    <message>
+        <location filename="../../workbench/controllers/schema_controller.py" line="98" />
+        <source>{connection} (connecting…)</source>
+        <translation>{connection} (connexion…)</translation>
     </message>
 </context><context>
     <name>SchemaObjectPropertiesController</name>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="53" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="53" />
         <source>Load object properties</source>
         <translation>Charger les propriétés de l'objet</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="54" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="54" />
         <source>Could not load properties.
 
 {error}</source>
@@ -11039,174 +11044,174 @@ Durée : {sec:.2f}s{sample}</translation>
 {error}</translation>
     </message>
     <message>
-        <location filename="..\..\workbench\controllers\schema_object_properties_controller.py" line="55" />
+        <location filename="../../workbench/controllers/schema_object_properties_controller.py" line="55" />
         <source>Properties loading did not complete.</source>
         <translation>Le chargement des propriétés n'a pas abouti.</translation>
     </message>
 </context><context>
     <name>SchemaObjectPropertiesDialog</name>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="49" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="49" />
         <source>Only metadata visible to your database user is shown.</source>
         <translation>Seules les métadonnées visibles par votre utilisateur de base de données sont affichées.</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="66" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="56" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="66" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="56" />
         <source>Description</source>
         <translation>Description</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="72" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="61" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="72" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="61" />
         <source>Column</source>
         <translation>Colonne</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="62" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="62" />
         <source>Data type</source>
         <translation>Type de données</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="63" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="63" />
         <source>Nullable</source>
         <translation>NULL autorisé</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="64" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="64" />
         <source>Default</source>
         <translation>Valeur par défaut</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="78" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="71" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="65" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="78" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="71" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="65" />
         <source>Constraints</source>
         <translation>Contraintes</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="68" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="68" />
         <source>Property</source>
         <translation>Propriété</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="68" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="68" />
         <source>Value</source>
         <translation>Valeur</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="70" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="70" />
         <source>Name</source>
         <translation>Nom</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="73" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="73" />
         <source>References</source>
         <translation>Références</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="74" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="74" />
         <source>Definition</source>
         <translation>Définition</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="76" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="76" />
         <source>Columns</source>
         <translation>Colonnes</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="77" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="77" />
         <source>Extended properties</source>
         <translation>Propriétés étendues</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="92" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="92" />
         <source>Retry</source>
         <translation>Réessayer</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="95" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="95" />
         <source>Copy selected cells</source>
         <translation>Copier les cellules sélectionnées</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="103" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="103" />
         <source>Properties (table: {name})</source>
         <translation>Propriétés (table : {name})</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="105" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="105" />
         <source>Properties (view: {name})</source>
         <translation>Propriétés (vue : {name})</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="133" />
         <source>Yes</source>
         <translation>Oui</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="133" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="133" />
         <source>No</source>
         <translation>Non</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="136" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="136" />
         <source>Not set</source>
         <translation>Non défini</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="137" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="137" />
         <source>Not applicable</source>
         <translation>Sans objet</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="138" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="138" />
         <source>Not supported</source>
         <translation>Non pris en charge</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="139" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="139" />
         <source>Unavailable</source>
         <translation>Indisponible</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="144" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="144" />
         <source>Primary key</source>
         <translation>Clé primaire</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="145" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="145" />
         <source>Foreign key</source>
         <translation>Clé étrangère</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="146" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="146" />
         <source>Unique</source>
         <translation>Unique</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="208" />
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="147" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="208" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="147" />
         <source>Check</source>
         <translation>Vérification</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="153" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="153" />
         <source>Loading properties...</source>
         <translation>Chargement des propriétés...</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="172" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="172" />
         <source>The connection changed. Close this dialog and reopen Properties.</source>
         <translation>La connexion a changé. Fermez cette boîte de dialogue et rouvrez Propriétés.</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="245" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="245" />
         <source>Identity</source>
         <translation>Identité</translation>
     </message>
     <message>
-        <location filename="..\..\gui\dialogs\schema_object_properties_dialog.py" line="246" />
+        <location filename="../../gui/dialogs/schema_object_properties_dialog.py" line="246" />
         <source>Generated</source>
         <translation>Généré</translation>
     </message>

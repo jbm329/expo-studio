@@ -361,14 +361,14 @@ def test_load_schema_tree_discards_a_load_superseded_by_a_newer_one():
 
 
 @pytest.mark.parametrize(
-    ("state", "icon", "bold"),
+    ("state", "icon", "bold", "label"),
     [
-        (ConnectionState.CONNECTED, "connected", True),
-        (ConnectionState.CONNECTING, "disconnected", False),
-        (ConnectionState.DISCONNECTED, "disconnected", False),
+        (ConnectionState.CONNECTED, "connected", True, "Conn1"),
+        (ConnectionState.CONNECTING, "disconnected", False, "Conn1 (connecting…)"),
+        (ConnectionState.DISCONNECTED, "disconnected", False, "Conn1"),
     ],
 )
-def test_connection_nodes_render_owner_state(state, icon, bold):
+def test_connection_nodes_render_owner_state(state, icon, bold, label):
     states = {"Conn1": state}
     ctrl, tree, *_ = make_ctrl(states=states)
     icons = ctrl._icon_service
@@ -379,6 +379,20 @@ def test_connection_nodes_render_owner_state(state, icon, bold):
     assert node.data(0, Qt.ItemDataRole.UserRole)["connected"] is (state == ConnectionState.CONNECTED)
     assert icons.calls[-1] == icon
     assert node.font(0).bold() is bold
+    assert node.text(0) == label
+
+
+def test_connecting_label_is_removed_when_the_state_changes():
+    states = {"Conn1": ConnectionState.CONNECTING}
+    ctrl, tree, *_ = make_ctrl(states=states)
+    ctrl.refresh_connections(["Conn1"])
+    node = tree.topLevelItem(0)
+
+    for state in (ConnectionState.CONNECTED, ConnectionState.CONNECTING, ConnectionState.DISCONNECTED):
+        states["Conn1"] = state
+        ctrl.render_connection_state("Conn1")
+        assert node.text(0) == ("Conn1 (connecting…)" if state == ConnectionState.CONNECTING else "Conn1")
+    assert node.data(0, Qt.ItemDataRole.UserRole)["name"] == "Conn1"
 
 
 def test_render_connection_state_drops_children_only_when_disconnected():
@@ -434,7 +448,11 @@ def test_load_schema_tree_discards_schema_loaded_after_disconnect():
 
 @pytest.mark.parametrize(
     ("state", "action"),
-    [(ConnectionState.CONNECTED, "Disconnect"), (ConnectionState.DISCONNECTED, "Connect")],
+    [
+        (ConnectionState.CONNECTED, "Disconnect"),
+        (ConnectionState.CONNECTING, "Disconnect"),
+        (ConnectionState.DISCONNECTED, "Connect"),
+    ],
 )
 def test_connection_menu_follows_owner_state(monkeypatch, state, action):
     from PyQt6.QtCore import QPoint
