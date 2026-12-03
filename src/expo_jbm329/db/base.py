@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import threading
 from functools import partial
 from typing import TYPE_CHECKING, cast
 
@@ -87,6 +88,7 @@ _registry.register_dialect("duckdb", DuckDbDialect)
 # =============================================================================
 
 _services: dict[str, tuple[DbService, ConnectionConfig]] = {}
+_services_lock = threading.Lock()
 _login_timeout_s: int | None = 10
 _query_timeout_s: int | None = 30
 
@@ -341,20 +343,24 @@ def _get_service_with_config(connection_name: str) -> tuple[DbService, Connectio
     Returns:
         A tuple of (DbService, ConnectionConfig).
     """
-    entry = _services.get(connection_name)
-    if entry is None:
-        cfg = _build_connection_config(connection_name)
-        driver = _registry.create_driver(cfg.protocol)
-        dialect = _registry.create_dialect(cfg.engine)
+    # UI actions and schema workers may ask for the same connection at once;
+    # creating outside the lock could cache one service and orphan the other.
+    # Creating a service only builds objects and never opens a connection.
+    with _services_lock:
+        entry = _services.get(connection_name)
+        if entry is None:
+            cfg = _build_connection_config(connection_name)
+            driver = _registry.create_driver(cfg.protocol)
+            dialect = _registry.create_dialect(cfg.engine)
 
-        svc = DbService(
-            driver=driver,
-            dialect=dialect,
-            timeouts=TimeoutConfig(_login_timeout_s, _query_timeout_s),
-            allow_exec=True,
-        )
-        entry = (svc, cfg)
-        _services[connection_name] = entry
+            svc = DbService(
+                driver=driver,
+                dialect=dialect,
+                timeouts=TimeoutConfig(_login_timeout_s, _query_timeout_s),
+                allow_exec=True,
+            )
+            entry = (svc, cfg)
+            _services[connection_name] = entry
 
     return entry
 
@@ -362,11 +368,17 @@ def _get_service_with_config(connection_name: str) -> tuple[DbService, Connectio
 def close_connection(connection_name: str) -> None:
     """Dispose the DbService and cached engine(s) for one connection.
 
+    The service is removed from the cache under the lock and disposed outside
+    it, so a slow driver shutdown never blocks other connections. Workers that
+    still hold the disposed service get `BackendDisposedError` instead of a
+    new connection pool.
+
     Args:
         connection_name: The name of the connection to close.
     """
-    entry = _services.pop(connection_name, None)
-    if entry:
+    with _services_lock:
+        entry = _services.pop(connection_name, None)
+    if entry is not None:
         svc, _ = entry
         svc.dispose()
 
@@ -376,9 +388,11 @@ def close_all_connections() -> None:
 
     Intended for application shutdown.
     """
-    for _, (svc, _) in list(_services.items()):
+    with _services_lock:
+        entries = list(_services.values())
+        _services.clear()
+    for svc, _ in entries:
         svc.dispose()
-    _services.clear()
 
 
 def get_dialect(connection_name: str) -> DialectProtocol:
@@ -395,7 +409,8 @@ def get_dialect(connection_name: str) -> DialectProtocol:
     Returns:
         The dialect used to format SQL for the connection.
     """
-    entry = _services.get(connection_name)
+    with _services_lock:
+        entry = _services.get(connection_name)
     if entry is not None:
         return entry[0].dialect
 

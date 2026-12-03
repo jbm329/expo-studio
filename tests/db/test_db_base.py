@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -171,6 +172,68 @@ def test_close_connection(mock_read_connections):
 
     assert "test_conn" not in base._services
     service.dispose.assert_called_once()
+
+
+@patch("expo_jbm329.db.base.read_connections")
+def test_service_is_created_while_holding_the_cache_lock(mock_read_connections):
+    mock_read_connections.return_value = {"c": {"name": "c", "db_type": "sqlite", "database": ":memory:"}}
+    lock_states: list[bool] = []
+    build = base._build_connection_config
+
+    def build_and_record(name: str) -> ConnectionConfig:
+        lock_states.append(base._services_lock.locked())
+        return build(name)
+
+    with patch("expo_jbm329.db.base._build_connection_config", side_effect=build_and_record):
+        base._get_service_with_config("c")
+
+    assert lock_states == [True]
+
+
+@patch("expo_jbm329.db.base.read_connections")
+def test_concurrent_lookups_share_one_service(mock_read_connections):
+    mock_read_connections.return_value = {"c": {"name": "c", "db_type": "sqlite", "database": ":memory:"}}
+    workers = 8
+    barrier = threading.Barrier(workers)
+    services: list[object] = []
+
+    def lookup() -> None:
+        barrier.wait()
+        services.append(base._get_service_with_config("c")[0])
+
+    threads = [threading.Thread(target=lookup) for _ in range(workers)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert len(services) == workers
+    assert all(service is services[0] for service in services)
+
+
+@pytest.mark.parametrize("close", [lambda: base.close_connection("c"), base.close_all_connections])
+def test_close_disposes_outside_the_cache_lock(close):
+    service = MagicMock()
+    lock_states: list[bool] = []
+    service.dispose.side_effect = lambda: lock_states.append(base._services_lock.locked())
+    base._services["c"] = (service, MagicMock())
+
+    close()
+
+    assert lock_states == [False]
+    assert base._services == {}
+
+
+@patch("expo_jbm329.db.base.read_connections")
+def test_closed_service_held_by_worker_does_not_reconnect(mock_read_connections):
+    mock_read_connections.return_value = {"c": {"name": "c", "db_type": "sqlite", "database": ":memory:"}}
+    service, cfg = base._get_service_with_config("c")
+
+    base.close_connection("c")
+    result = service.execute_sql(cfg, "SELECT 1")
+
+    assert result.ok is False
+    assert service.driver._engines == {}
 
 
 @patch("expo_jbm329.db.base._get_service_with_config")

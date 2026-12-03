@@ -21,6 +21,27 @@ class BulkColumnListingNotSupportedError(AttributeError):
     """Raised when a dialect cannot list all columns with a single query."""
 
 
+class BackendDisposedError(RuntimeError):
+    """Raised when a disposed database driver is asked for a new engine.
+
+    A background worker can still hold a backend after its connection was
+    closed. Refusing to create an engine keeps the worker from reopening a
+    connection pool that nothing would ever dispose.
+
+    Attributes:
+        connection_name: Name of the connection the worker tried to use.
+    """
+
+    def __init__(self, connection_name: str) -> None:
+        """Initialize the error.
+
+        Args:
+            connection_name: Name of the connection the worker tried to use.
+        """
+        super().__init__(f"The database backend for '{connection_name}' has been closed.")
+        self.connection_name = connection_name
+
+
 _CODE_RE = re.compile(r"\((\d{3,6})(?:\)|,)")
 _POSTGRES_SQLSTATE_RE = re.compile(
     r"(?:\bsqlstate[=:\s]*|\bpgcode[=:\s]*|[\[\(])([0-9A-Za-z]{5})(?:[\]\)]|\b)",
