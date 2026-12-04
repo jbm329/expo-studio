@@ -19,6 +19,13 @@ for supported connection types, drivers, authentication and testing.
 5. Wait for the query to finish, then select its result tab to review the
    returned rows.
 
+By default, a successful connection opens an empty associated editor tab if
+one does not already exist. To turn this off, uncheck **Open an SQL editor tab
+when connecting** in [General settings](../settings/general-settings.md#sql-editor)
+and select **Save**. This affects subsequent connections, not existing tabs.
+You can still use **File → New file** and associate the tab with a connection,
+or generate SQL from a table or view as described above.
+
 Disconnected connections have no expansion arrow, both when you start the app
 and after you disconnect. Once a connection's schema loads, its expansion
 arrow lets you collapse or expand the loaded database content.

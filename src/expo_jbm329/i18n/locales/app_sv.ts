@@ -11376,28 +11376,33 @@ Tid: {sec:.2f}s{sample}</translation>
         <translation>Radgräns för genererad SELECT (0 = ingen gräns):</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="507" />
-        <location filename="../../app/settings/settings_editor.py" line="350" />
+        <location filename="../../app/settings/settings_editor.py" line="327" />
+        <source>Open an SQL editor tab when connecting</source>
+        <translation>Öppna en SQL-editorflik vid anslutning</translation>
+    </message>
+    <message>
+        <location filename="../../app/settings/settings_editor.py" line="515" />
+        <location filename="../../app/settings/settings_editor.py" line="353" />
         <source>Reset defaults</source>
         <translation>Återställ standard</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="352" />
+        <location filename="../../app/settings/settings_editor.py" line="355" />
         <source>Cancel</source>
         <translation>Avbryt</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="354" />
+        <location filename="../../app/settings/settings_editor.py" line="357" />
         <source>Save</source>
         <translation>Spara</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="370" />
+        <location filename="../../app/settings/settings_editor.py" line="373" />
         <source>Unable to open link</source>
         <translation>Det gick inte att öppna länken</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="371" />
+        <location filename="../../app/settings/settings_editor.py" line="374" />
         <source>The user manual could not be opened.
 
 {url}</source>
@@ -11406,33 +11411,33 @@ Tid: {sec:.2f}s{sample}</translation>
 {url}</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="507" />
+        <location filename="../../app/settings/settings_editor.py" line="515" />
         <source>Settings have been reset to default values.</source>
         <translation>Inställningar har återställts till standardvärden.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="516" />
+        <location filename="../../app/settings/settings_editor.py" line="524" />
         <source>Select documents root (Expo)</source>
         <translation>Välj dokument rotmapp (Expo)</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="597" />
+        <location filename="../../app/settings/settings_editor.py" line="606" />
         <source>Failure</source>
         <translation>Fel</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="598" />
+        <location filename="../../app/settings/settings_editor.py" line="607" />
         <source>Could not save settings:
 {error}</source>
         <translation>Kunde inte spara inställningar: {error}</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="602" />
+        <location filename="../../app/settings/settings_editor.py" line="611" />
         <source>Saved settings</source>
         <translation>Inställningar sparade</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="602" />
+        <location filename="../../app/settings/settings_editor.py" line="611" />
         <source>Settings have been saved.</source>
         <translation>Inställningarna har sparats.</translation>
     </message>

@@ -324,6 +324,9 @@ class SettingsEditor(QDialog):
         self.spin_editor_topn.setSingleStep(1000)
         form_editor.addRow(self.tr("Row limit for generated SELECT (0 = no limit):"), self.spin_editor_topn)
 
+        self.chk_open_editor_on_connect = QCheckBox(self.tr("Open an SQL editor tab when connecting"), self)
+        form_editor.addRow(self.chk_open_editor_on_connect)
+
         row_schema.addWidget(box_editor, 1)
 
         main_layout.addLayout(row_schema)
@@ -495,6 +498,11 @@ class SettingsEditor(QDialog):
         self.spin_editor_topn.setValue(
             int_value(editor.get("gen_top_n"), int_value(editor_defaults.get("gen_top_n"), 10))
         )
+        self.chk_open_editor_on_connect.setChecked(
+            bool_value(
+                editor.get("open_editor_on_connect"), bool_value(editor_defaults.get("open_editor_on_connect"), True)
+            )
+        )
 
     # -------------------------------------------------------------------------
     # Reset button
@@ -571,6 +579,7 @@ class SettingsEditor(QDialog):
             "highlighter_theme": key,
             # Core workbench features
             "gen_top_n": int(self.spin_editor_topn.value()),
+            "open_editor_on_connect": self.chk_open_editor_on_connect.isChecked(),
             "undo_limit_per_tab": int(self.spin_undo_limit.value()),
             "max_size_allow_undo_mb": int(self.spin_undo_max_mb.value()),
         }

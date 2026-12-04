@@ -11376,28 +11376,33 @@ Dauer: {sec:.2f}s{sample}</translation>
         <translation>Zeilenbegrenzung für generiertes SELECT (0 = keine Begrenzung):</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="507" />
-        <location filename="../../app/settings/settings_editor.py" line="350" />
+        <location filename="../../app/settings/settings_editor.py" line="327" />
+        <source>Open an SQL editor tab when connecting</source>
+        <translation>Beim Verbinden einen SQL-Editor-Tab öffnen</translation>
+    </message>
+    <message>
+        <location filename="../../app/settings/settings_editor.py" line="515" />
+        <location filename="../../app/settings/settings_editor.py" line="353" />
         <source>Reset defaults</source>
         <translation>Auf Standardwerte zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="352" />
+        <location filename="../../app/settings/settings_editor.py" line="355" />
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="354" />
+        <location filename="../../app/settings/settings_editor.py" line="357" />
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="370" />
+        <location filename="../../app/settings/settings_editor.py" line="373" />
         <source>Unable to open link</source>
         <translation>Link kann nicht geöffnet werden</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="371" />
+        <location filename="../../app/settings/settings_editor.py" line="374" />
         <source>The user manual could not be opened.
 
 {url}</source>
@@ -11406,34 +11411,34 @@ Dauer: {sec:.2f}s{sample}</translation>
 {url}</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="507" />
+        <location filename="../../app/settings/settings_editor.py" line="515" />
         <source>Settings have been reset to default values.</source>
         <translation>Einstellungen auf Standardwerte zurückgesetzt.</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="516" />
+        <location filename="../../app/settings/settings_editor.py" line="524" />
         <source>Select documents root (Expo)</source>
         <translation>Stammverzeichnis für Dokumente auswählen (Expo)</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="597" />
+        <location filename="../../app/settings/settings_editor.py" line="606" />
         <source>Failure</source>
         <translation>Fehler</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="598" />
+        <location filename="../../app/settings/settings_editor.py" line="607" />
         <source>Could not save settings:
 {error}</source>
         <translation>Einstellungen konnten nicht gespeichert werden:
 {error}</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="602" />
+        <location filename="../../app/settings/settings_editor.py" line="611" />
         <source>Saved settings</source>
         <translation>Einstellungen gespeichert</translation>
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="602" />
+        <location filename="../../app/settings/settings_editor.py" line="611" />
         <source>Settings have been saved.</source>
         <translation>Einstellungen wurden gespeichert.</translation>
     </message>

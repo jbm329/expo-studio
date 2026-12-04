@@ -11143,61 +11143,66 @@ Time: {sec:.2f}s{sample}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="507" />
-        <location filename="../../app/settings/settings_editor.py" line="350" />
+        <location filename="../../app/settings/settings_editor.py" line="327" />
+        <source>Open an SQL editor tab when connecting</source>
+        <translation type="unfinished" />
+    </message>
+    <message>
+        <location filename="../../app/settings/settings_editor.py" line="515" />
+        <location filename="../../app/settings/settings_editor.py" line="353" />
         <source>Reset defaults</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="352" />
+        <location filename="../../app/settings/settings_editor.py" line="355" />
         <source>Cancel</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="354" />
+        <location filename="../../app/settings/settings_editor.py" line="357" />
         <source>Save</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="370" />
+        <location filename="../../app/settings/settings_editor.py" line="373" />
         <source>Unable to open link</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="371" />
+        <location filename="../../app/settings/settings_editor.py" line="374" />
         <source>The user manual could not be opened.
 
 {url}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="507" />
+        <location filename="../../app/settings/settings_editor.py" line="515" />
         <source>Settings have been reset to default values.</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="516" />
+        <location filename="../../app/settings/settings_editor.py" line="524" />
         <source>Select documents root (Expo)</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="597" />
+        <location filename="../../app/settings/settings_editor.py" line="606" />
         <source>Failure</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="598" />
+        <location filename="../../app/settings/settings_editor.py" line="607" />
         <source>Could not save settings:
 {error}</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="602" />
+        <location filename="../../app/settings/settings_editor.py" line="611" />
         <source>Saved settings</source>
         <translation type="unfinished" />
     </message>
     <message>
-        <location filename="../../app/settings/settings_editor.py" line="602" />
+        <location filename="../../app/settings/settings_editor.py" line="611" />
         <source>Settings have been saved.</source>
         <translation type="unfinished" />
     </message>
