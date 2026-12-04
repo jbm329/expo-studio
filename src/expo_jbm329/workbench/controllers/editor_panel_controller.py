@@ -242,6 +242,7 @@ class EditorPanelController(QWidget):
             theme=self._highlighter_theme_service.resolve_theme(),
             dialect=self._resolve_autocomplete_dialect(tab.connection_name),
         )
+        highlighter.set_disconnected(tab.state == EditorTabState.DISCONNECTED)
         editor_widget.set_highlighter(highlighter)
 
         # React to SQL highlighter theme changes
@@ -435,6 +436,9 @@ class EditorPanelController(QWidget):
             return
 
         widget.apply_tab_state(tab)
+        highlighter = widget.get_highlighter()
+        if highlighter is not None:
+            highlighter.set_disconnected(tab.state == EditorTabState.DISCONNECTED)
         title = self._tab_manager.build_tab_title(tab)
         self._tab_widget.setTabText(index, title)
 

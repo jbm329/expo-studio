@@ -78,16 +78,17 @@ def test_schema_highlighting_transition_on_real_document(
     assert_schema_colors()
     assert_lexical_colors()
 
+    highlighter.set_disconnected(True)
     highlighter.set_schema_names([], [])
 
-    quoted_color = disconnect_theme.bracketed_ident if quoted_column.startswith("[") else disconnect_theme.quoted_ident
     assert document_color(document, "known_col") is None
     assert document_color(document, "known_table") is None
-    assert document_color(document, quoted_column) == quoted_color
-    assert document_color(document, quoted_table) == quoted_color
+    assert document_color(document, quoted_column) is None
+    assert document_color(document, quoted_table) is None
     assert_lexical_colors()
     assert highlighter.dialect == sqlglot_dialect(engine)
 
+    highlighter.set_disconnected(False)
     highlighter.set_schema_names(["known_table", "quoted_table"], ["known_col", "quoted_col"])
     assert_schema_colors()
     assert_lexical_colors()
@@ -98,3 +99,46 @@ def test_vscode_dark_quoted_column_color_does_not_change_when_schema_is_cleared(
     theme = load_theme_from_json(theme_path)
     assert theme.column_ident == theme.quoted_ident
     assert theme.column_ident == theme.bracketed_ident
+
+
+def test_unbound_and_connected_empty_schema_keep_quoted_identifier_format() -> None:
+    document = QTextDocument()
+    highlighter = SqlHighlighter(document, theme=builtins.LIGHT_THEME)
+    document.setPlainText('SELECT "quoted_col"')
+    highlighter.set_schema_names([], [])
+    highlighter.rehighlight()
+    assert document_color(document, '"quoted_col"') == builtins.LIGHT_THEME.quoted_ident
+
+    highlighter.set_disconnected(True)
+    assert document_color(document, '"quoted_col"') is None
+    highlighter.set_disconnected(False)
+    assert document_color(document, '"quoted_col"') == builtins.LIGHT_THEME.quoted_ident
+
+
+def test_disconnected_rehighlights_only_when_state_changes(monkeypatch: pytest.MonkeyPatch) -> None:
+    document = QTextDocument()
+    highlighter = SqlHighlighter(document, theme=builtins.LIGHT_THEME)
+    calls: list[bool] = []
+    monkeypatch.setattr(highlighter, "rehighlight", lambda: calls.append(True))
+    highlighter.set_disconnected(False)
+    highlighter.set_disconnected(True)
+    highlighter.set_disconnected(True)
+    highlighter.set_disconnected(False)
+    assert calls == [True, True]
+
+
+def test_disconnected_format_survives_schema_and_theme_changes() -> None:
+    document = QTextDocument()
+    highlighter = SqlHighlighter(document, theme=builtins.LIGHT_THEME, dialect="sqlite")
+    document.setPlainText('SELECT "quoted_col", known_col')
+    highlighter.set_schema_names([], ["quoted_col", "known_col"])
+    highlighter.set_disconnected(True)
+    highlighter.set_theme(builtins.DARK_THEME)
+    highlighter.set_schema_names([], ["quoted_col", "known_col", "another_col"])
+
+    assert document_color(document, '"quoted_col"') is None
+    assert document_color(document, "known_col") is None
+    assert document_color(document, "SELECT") == builtins.DARK_THEME.kw
+    highlighter.set_disconnected(False)
+    assert document_color(document, '"quoted_col"') == builtins.DARK_THEME.column_ident
+    assert document_color(document, "known_col") == builtins.DARK_THEME.column_ident
