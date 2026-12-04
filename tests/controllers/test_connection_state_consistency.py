@@ -17,11 +17,14 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QTabWidget, QTreeWidgetItem, QWidget
 
+from expo_jbm329.app.settings.config_store import load_settings, save_settings
+from expo_jbm329.app.settings.json_types import object_or_empty
 from expo_jbm329.db.dialects.sqlite import SqliteDialect
 from expo_jbm329.gui.widgets.schema_tree_widget import SchemaTreeWidget
 from expo_jbm329.services.connection_session_service import ConnectionSessionService, ConnectionState
 from expo_jbm329.services.schema_cache import SchemaCacheEntry
 from expo_jbm329.services.schema_model import build_schema_dict
+from expo_jbm329.services.settings_service import SettingsService
 from expo_jbm329.workbench.controllers import schema_controller
 from expo_jbm329.workbench.controllers.connection_controller import ConnectionController
 from expo_jbm329.workbench.controllers.editor_panel_controller import EditorPanelController
@@ -132,6 +135,7 @@ class Workbench:
     tree: SchemaTreeWidget
     close_db: MagicMock
     critical: MagicMock
+    settings: SettingsService
 
     def node(self, name: str) -> QTreeWidgetItem:
         # The label can carry a state suffix; the node's metadata keeps the connection name.
@@ -203,7 +207,6 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         get_cache_for=cache.get_cache_for,
         build_schema_dict=build_schema_dict,
         dialogs=DummyDialogService(),
-        parent=QWidget(),
     )
     editor_panel.bind_connection_provider(
         get_connections=connections.get_connection_names,
@@ -233,14 +236,16 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         resolve_dialect=lambda _connection: SqliteDialect(),
     )
     connections.bind_schema_loader(schema.load_schema_tree)
+    settings = SettingsService()
     wire_connection_state(
         connections=connections,
         editor_tab_manager=tab_manager,
         editor_panel=editor_panel,
         schema=schema,
+        settings_service=settings,
     )
     schema.refresh_connections(connections.get_connection_names())
-    return Workbench(connections, sessions, schema, editor_panel, tab_manager, tree, close_db, critical)
+    return Workbench(connections, sessions, schema, editor_panel, tab_manager, tree, close_db, critical, settings)
 
 
 def test_connecting_several_connections_keeps_each_connected(workbench: Workbench) -> None:
@@ -250,6 +255,109 @@ def test_connecting_several_connections_keeps_each_connected(workbench: Workbenc
     assert workbench.is_connected("Sales")
     assert workbench.is_connected("Finance")
     assert [tab.state for tab in workbench.tabs_for("Finance")] == [EditorTabState.BOUND]
+
+
+def set_open_editor_on_connect(workbench: Workbench, enabled: bool) -> None:
+    settings = load_settings()
+    object_or_empty(settings.get("workbench"))["open_editor_on_connect"] = enabled
+    save_settings(settings)
+    workbench.settings.reload()
+
+
+def test_preference_reload_applies_to_subsequent_connections_and_resync(workbench: Workbench) -> None:
+    set_open_editor_on_connect(workbench, False)
+    workbench.connect("Sales")
+    assert workbench.is_connected("Sales")
+    assert workbench.tabs_for("Sales") == []
+
+    workbench.connect("Sales")
+    workbench.connections.refresh("Sales")
+    assert workbench.tabs_for("Sales") == []
+
+    set_open_editor_on_connect(workbench, True)
+    workbench.connect("Sales")
+    (sales_tab,) = workbench.tabs_for("Sales")
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+    assert workbench.tabs_for("Sales") == [sales_tab]
+    assert len(workbench.tabs_for("Finance")) == 1
+
+    set_open_editor_on_connect(workbench, False)
+    workbench.connect("Archive")
+    assert workbench.is_connected("Archive")
+    assert workbench.tabs_for("Archive") == []
+    assert workbench.tabs_for("Sales") == [sales_tab]
+
+
+def test_disabled_preference_restores_existing_tab_without_changing_content(workbench: Workbench) -> None:
+    workbench.connect("Sales")
+    (tab,) = workbench.tabs_for("Sales")
+    workbench.editor_panel.insert_sql_into_tab(tab, "SELECT 1")
+    workbench.disconnect("Sales")
+    set_open_editor_on_connect(workbench, False)
+
+    workbench.connect("Sales")
+
+    assert workbench.tabs_for("Sales") == [tab]
+    assert tab.state == EditorTabState.BOUND
+    assert workbench.editor_panel._widgets[tab.tab_id].get_sql_text() == "SELECT 1"
+    assert workbench.autocomplete_objects(tab)
+
+
+def test_disabled_preference_allows_manual_and_generated_tabs(workbench: Workbench) -> None:
+    set_open_editor_on_connect(workbench, False)
+    workbench.connect("Sales")
+    workbench.connect("Finance")
+    assert workbench.tabs_for("Sales") == []
+
+    workbench.editor_panel.new_file()
+    manual = workbench.editor_panel.get_active_tab()
+    assert manual is not None
+    workbench.editor_panel.bind_tab_to_connection(manual.tab_id, "Sales")
+    assert manual.state == EditorTabState.BOUND
+
+    item = workbench.object_item("Finance", group_index=0, object_index=0)
+    workbench.schema._on_item_double_clicked(item)
+    (generated,) = workbench.tabs_for("Finance")
+    assert generated.state == EditorTabState.BOUND
+    assert "SELECT" in workbench.editor_panel._widgets[generated.tab_id].get_sql_text().upper()
+
+
+def test_first_schema_generated_tab_initializes_active_connection_state(
+    workbench: Workbench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_open_editor_on_connect(workbench, False)
+    workbench.editor_panel._get_connection_engine = lambda _name: "sqlite"
+    lint = MagicMock()
+    monkeypatch.setattr(
+        "expo_jbm329.workbench.controllers.editor_panel_controller.SqlLintController",
+        lambda **_kwargs: lint,
+    )
+    run_states: list[bool] = []
+    tab_changes = MagicMock()
+    workbench.editor_panel.widget().currentChanged.connect(tab_changes)
+    workbench.editor_panel.on_active_tab_changed(lambda: run_states.append(workbench.editor_panel.can_execute_sql()))
+    workbench.connect("Sales")
+    assert workbench.editor_panel.get_active_tab() is None
+    assert run_states[-1] is False
+
+    item = workbench.object_item("Sales", group_index=0, object_index=0)
+    workbench.schema._on_item_double_clicked(item)
+
+    (tab,) = workbench.tabs_for("Sales")
+    widget = workbench.editor_panel.get_active_editor_widget()
+    assert tab_changes.call_count == 1
+    assert widget is not None
+    assert workbench.editor_panel.get_active_tab() is tab
+    assert tab.state is EditorTabState.BOUND
+    assert run_states[-1] is True
+    assert workbench.editor_panel.can_execute_sql()
+    assert "SELECT" in widget.get_sql_text().upper()
+    assert "orders" in workbench.autocomplete_objects(tab)
+    assert widget.get_highlighter().dialect == "sqlite"
+    assert widget.get_highlighter().schema_names == ({"main", "orders", "recent_orders"}, {"id"})
+    lint.set_dialect.assert_called_with("sqlite")
+    lint.set_schema.assert_called_with({"main": {"orders": ["id"], "recent_orders": []}})
 
 
 @pytest.mark.parametrize(
@@ -341,8 +449,10 @@ def test_connect_shows_connecting_until_the_schema_is_loaded(workbench: Workbenc
     assert [tab.state for tab in workbench.tabs_for("Sales")] == [EditorTabState.BOUND]
 
 
-def test_disconnect_while_connecting_cancels_the_attempt(workbench: Workbench) -> None:
+@pytest.mark.parametrize("open_editor", [True, False])
+def test_disconnect_while_connecting_cancels_the_attempt(workbench: Workbench, open_editor: bool) -> None:
     async_ops = workbench.schema._async_ops
+    set_open_editor_on_connect(workbench, open_editor)
     workbench.connect("Finance")
     async_ops.defer = True
     workbench.connect("Sales")
@@ -497,7 +607,9 @@ def test_failed_column_lookup_keeps_connection_open(workbench: Workbench, monkey
     assert view_item.child(0).data(0, Qt.ItemDataRole.UserRole)["column"] == "id"
 
 
-def test_failed_connect_is_reported_once_after_teardown(workbench: Workbench) -> None:
+@pytest.mark.parametrize("open_editor", [True, False])
+def test_failed_connect_is_reported_once_after_teardown(workbench: Workbench, open_editor: bool) -> None:
+    set_open_editor_on_connect(workbench, open_editor)
     workbench.connect("Finance")
     states_when_reported: list[ConnectionState] = []
     workbench.critical.side_effect = lambda **_kwargs: states_when_reported.append(workbench.sessions.state("Sales"))
@@ -509,6 +621,7 @@ def test_failed_connect_is_reported_once_after_teardown(workbench: Workbench) ->
     assert workbench.sessions.snapshot("Sales").last_error == "Login failed"
     workbench.close_db.assert_called_once_with("Sales")
     assert not workbench.is_connected("Sales")
+    assert workbench.tabs_for("Sales") == []
     assert workbench.is_connected("Finance")
 
 

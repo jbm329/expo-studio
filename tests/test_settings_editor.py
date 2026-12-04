@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from PyQt6.QtCore import QCoreApplication, QTranslator
 
 from expo_jbm329.app.settings.config_store import (
     DEFAULT_SETTINGS,
@@ -42,6 +44,90 @@ def test_settings_editor_gui_theme_disabled_and_system(mock_dialogs, mock_file_d
     )
     assert dialog.cmb_theme.isEnabled() is False
     assert dialog.cmb_theme.currentText() == "system"
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_editor_on_connect_setting_save_and_reopen(
+    enabled: bool, mock_dialogs: MagicMock, mock_file_dialogs: MagicMock, mock_highlighter_service: MagicMock
+) -> None:
+    dialog = SettingsEditor(
+        dialogs=mock_dialogs,
+        file_dialogs=mock_file_dialogs,
+        highlighter_theme_service=mock_highlighter_service,
+    )
+    assert dialog.chk_open_editor_on_connect.isChecked() is True
+    dialog.chk_open_editor_on_connect.setChecked(enabled)
+    dialog._on_save()
+
+    reopened = SettingsEditor(
+        dialogs=mock_dialogs,
+        file_dialogs=mock_file_dialogs,
+        highlighter_theme_service=mock_highlighter_service,
+    )
+    assert reopened.chk_open_editor_on_connect.isChecked() is enabled
+    assert load_settings()["workbench"]["open_editor_on_connect"] is enabled
+
+
+def test_editor_on_connect_reset_and_cancel(
+    mock_dialogs: MagicMock, mock_file_dialogs: MagicMock, mock_highlighter_service: MagicMock
+) -> None:
+    settings = load_settings()
+    settings["workbench"]["open_editor_on_connect"] = False
+    save_settings(settings)
+    dialog = SettingsEditor(
+        dialogs=mock_dialogs,
+        file_dialogs=mock_file_dialogs,
+        highlighter_theme_service=mock_highlighter_service,
+    )
+    assert dialog.chk_open_editor_on_connect.isChecked() is False
+    dialog._reset_defaults()
+    assert dialog.chk_open_editor_on_connect.isChecked() is True
+    dialog.reject()
+    assert load_settings()["workbench"]["open_editor_on_connect"] is False
+
+
+def test_editor_on_connect_defaults_when_setting_missing(
+    monkeypatch: pytest.MonkeyPatch,
+    mock_dialogs: MagicMock,
+    mock_file_dialogs: MagicMock,
+    mock_highlighter_service: MagicMock,
+) -> None:
+    monkeypatch.setattr("expo_jbm329.app.settings.settings_editor.load_settings", lambda: {"workbench": {}})
+    dialog = SettingsEditor(
+        dialogs=mock_dialogs,
+        file_dialogs=mock_file_dialogs,
+        highlighter_theme_service=mock_highlighter_service,
+    )
+    assert dialog.chk_open_editor_on_connect.isChecked() is True
+
+
+@pytest.mark.parametrize("language", list(Language))
+def test_editor_on_connect_label_uses_compiled_translation(
+    language: Language, mock_dialogs: MagicMock, mock_file_dialogs: MagicMock, mock_highlighter_service: MagicMock
+) -> None:
+    source = "Open an SQL editor tab when connecting"
+    translator = QTranslator()
+    catalog = Path(__file__).parents[1] / "src" / "expo_jbm329" / "i18n" / "locales" / f"app_{language.value}.qm"
+    assert translator.load(str(catalog))
+    QCoreApplication.installTranslator(translator)
+    try:
+        dialog = SettingsEditor(
+            dialogs=mock_dialogs,
+            file_dialogs=mock_file_dialogs,
+            highlighter_theme_service=mock_highlighter_service,
+        )
+        dialog.show()
+        QCoreApplication.processEvents()
+        text = dialog.chk_open_editor_on_connect.text()
+        if language is Language.ENGLISH:
+            assert text == source
+        else:
+            assert text == translator.translate("SettingsEditor", source)
+            assert text != source
+        assert dialog.chk_open_editor_on_connect.width() >= dialog.chk_open_editor_on_connect.sizeHint().width()
+        dialog.close()
+    finally:
+        QCoreApplication.removeTranslator(translator)
 
 
 @pytest.mark.parametrize("language", list(Language))

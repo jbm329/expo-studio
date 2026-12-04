@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Self
 from PyQt6.QtCore import Qt
 
 from expo_jbm329.app.settings.config_store import read_connections
+from expo_jbm329.app.settings.json_types import bool_value, object_or_empty
 from expo_jbm329.db.base import close_connection, set_connection_guard
 from expo_jbm329.gui.custom_tab_bar import CustomTabBar
 from expo_jbm329.gui.gui_utils import ui_invoke
@@ -54,11 +55,12 @@ def wire_connection_state(
     editor_tab_manager: EditorTabManager,
     editor_panel: EditorPanelController,
     schema: SchemaController,
+    settings_service: SettingsService,
 ) -> None:
     """Keep editor tabs and schema tree nodes in sync with connection changes.
 
-    Every connect re-enables that connection's editor tabs and ensures one
-    exists. Every teardown (disconnect, failed connect, configuration change,
+    Every connect re-enables that connection's editor tabs and optionally
+    ensures one exists. Every teardown (disconnect, failed connect, configuration change,
     removal and shutdown) marks the connection's editor tabs disconnected.
     Every state change re-renders that connection's schema tree node. Other
     connections are not affected.
@@ -68,11 +70,14 @@ def wire_connection_state(
         editor_tab_manager: Owner of editor tab connection state.
         editor_panel: Controller that renders editor tabs.
         schema: Controller that renders the schema tree.
+        settings_service: Current application settings.
     """
 
     def on_connection_connected(name: str) -> None:
         editor_tab_manager.on_connection_reconnected(name)
-        editor_panel.ensure_tab_for_connection(name)
+        workbench_settings = object_or_empty(settings_service.get().get("workbench"))
+        if bool_value(workbench_settings.get("open_editor_on_connect"), True):
+            editor_panel.ensure_tab_for_connection(name)
         editor_panel.on_tab_state_changed()
 
     connections.on_connection_connected(on_connection_connected)
@@ -483,6 +488,7 @@ class WorkbenchServices:
             editor_tab_manager=editor_tab_manager,
             editor_panel=editor_panel,
             schema=schema,
+            settings_service=settings_service,
         )
 
         # Initial schema tree build; the connection editor rebuilds it after saving.

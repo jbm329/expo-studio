@@ -96,6 +96,13 @@ for the active editor's connection.
 
 ## SQL editor {#sql-editor}
 
+**Open an SQL editor tab when connecting** is enabled by default. When a
+connection succeeds and has no associated editor tab, Expo Studio opens an
+empty tab for it. Uncheck this option and select **Save** to stop automatically
+opening tabs on subsequent connections. Existing tabs remain open and are
+restored when their connection reconnects. You can still create and associate
+tabs yourself or generate SQL from the schema browser.
+
 **Row limit for generated SELECT (0 = no limit)** controls the row limit in
 SELECT statements generated from the database schema browser. The generated
 syntax depends on the database.
