@@ -41,6 +41,7 @@ class DummyHighlighter:
     def __init__(self, doc, *, theme, dialect=None):
         self.dialect = dialect
         self.schema_names = None
+        self.disconnected = False
 
     def rehighlight(self):
         pass
@@ -50,6 +51,9 @@ class DummyHighlighter:
 
     def set_dialect(self, dialect):
         self.dialect = dialect
+
+    def set_disconnected(self, disconnected):
+        self.disconnected = disconnected
 
     def set_schema_names(self, objects, columns):
         self.schema_names = (set(objects), set(columns))

@@ -125,6 +125,7 @@ class SqlHighlighter(QSyntaxHighlighter):
         )
         self._object_names: frozenset[str] = frozenset()
         self._column_names: frozenset[str] = frozenset()
+        self._disconnected = False
 
         self._rules: SqlDialectRules = self._build_rules()
         self._keywords: tuple[str, ...] = tuple(sorted(self._rules.keywords))
@@ -186,6 +187,17 @@ class SqlHighlighter(QSyntaxHighlighter):
             return
         self._object_names = object_names
         self._column_names = column_names
+        self.rehighlight()
+
+    def set_disconnected(self, disconnected: bool) -> None:
+        """Use the editor's default color for identifiers while disconnected.
+
+        Args:
+            disconnected: Whether the associated connection is disconnected.
+        """
+        if disconnected == self._disconnected:
+            return
+        self._disconnected = disconnected
         self.rehighlight()
 
     def set_theme(self, theme: Theme) -> None:
@@ -269,9 +281,13 @@ class SqlHighlighter(QSyntaxHighlighter):
             case TokenKind.OPERATOR:
                 return self._fmt_operator
             case TokenKind.QUOTED_IDENTIFIER:
+                if self._disconnected:
+                    return None
                 schema_fmt = self._schema_format(token)
                 if schema_fmt is not None:
                     return schema_fmt
                 return self._fmt_bracketed_ident if token.quote == "[" else self._fmt_quoted_ident
             case TokenKind.IDENTIFIER:
+                if self._disconnected:
+                    return None
                 return self._schema_format(token)

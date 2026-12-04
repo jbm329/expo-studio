@@ -56,7 +56,11 @@ error, then collapse and expand the table or view to try again.
 
 While you edit a query, the SQL editor highlights its syntax and lints the
 text. With a database connection associated with the tab, syntax highlighting
-and linting use that connection's SQL dialect. Linting can point out issues
+and linting use that connection's SQL dialect. While the connection is
+disconnected, identifiers use the editor's normal text color instead of
+schema or quoted-identifier colors; keywords, strings and comments still use
+the associated dialect's highlighting. Reconnect to restore highlighting based
+on available schema metadata. Linting can point out issues
 before you run the query, but it does not replace checking the result or any
 database-specific errors reported during execution.
 

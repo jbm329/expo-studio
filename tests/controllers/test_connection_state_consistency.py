@@ -14,7 +14,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QIcon, QTextDocument
 from PyQt6.QtWidgets import QTabWidget, QTreeWidgetItem, QWidget
 
 from expo_jbm329.app.settings.config_store import load_settings, save_settings
@@ -30,13 +30,17 @@ from expo_jbm329.workbench.controllers.connection_controller import ConnectionCo
 from expo_jbm329.workbench.controllers.editor_panel_controller import EditorPanelController
 from expo_jbm329.workbench.controllers.editor_tab_manager import EditorTab, EditorTabManager, EditorTabState
 from expo_jbm329.workbench.controllers.schema_controller import SchemaController
+from expo_jbm329.workbench.highlighter.sql_highlighter import SqlHighlighter
+from expo_jbm329.workbench.theme.themes.builtins import LIGHT_THEME
 from expo_jbm329.workbench.workbench_services import wire_connection_state
 from tests.controllers.test_editor_panel_controller import (
     DummyDialogService,
+    DummyEditorWidget,
     DummyIconService,
     DummyThemeService,
     patch_editor_widgets,
 )
+from tests.test_sql_disconnect_highlighting import document_color
 
 CONNECTIONS = ["Sales", "Finance", "Archive"]
 
@@ -496,6 +500,134 @@ def test_reconnecting_restores_tab_state_and_metadata(workbench: Workbench) -> N
 
     assert sales_tab.state == EditorTabState.BOUND
     assert workbench.autocomplete_objects(sales_tab)
+
+
+@pytest.mark.parametrize("active_connection", ["Sales", "Finance"])
+def test_disconnect_clears_highlighter_schema_in_all_associated_tabs(
+    workbench: Workbench, active_connection: str
+) -> None:
+    workbench.editor_panel._get_connection_engine = lambda name: "mysql" if name == "Sales" else "sqlite"
+    workbench.connect("Sales")
+    (first,) = workbench.tabs_for("Sales")
+    second = workbench.editor_panel.create_tab(connection_name="Sales")
+    workbench.connect("Finance")
+    (other,) = workbench.tabs_for("Finance")
+    for tab in (first, second, other):
+        workbench.editor_panel.insert_sql_into_tab(tab, "SELECT id FROM orders")
+        workbench.editor_panel.on_current_tab_changed(
+            workbench.editor_panel.widget().indexOf(workbench.editor_panel._widgets[tab.tab_id])
+        )
+        assert workbench.editor_panel._widgets[tab.tab_id].get_highlighter().schema_names == (
+            {"main", "orders", "recent_orders"},
+            {"id"},
+        )
+    active_tab = first if active_connection == "Sales" else other
+    workbench.editor_panel.on_current_tab_changed(
+        workbench.editor_panel.widget().indexOf(workbench.editor_panel._widgets[active_tab.tab_id])
+    )
+
+    workbench.disconnect("Sales")
+
+    for tab in (first, second):
+        widget = workbench.editor_panel._widgets[tab.tab_id]
+        assert tab.state == EditorTabState.DISCONNECTED
+        assert widget.get_highlighter().dialect == "mysql"
+        assert widget.get_highlighter().schema_names == (set(), set())
+        assert widget.get_sql_text() == "SELECT id FROM orders"
+    other_highlighter = workbench.editor_panel._widgets[other.tab_id].get_highlighter()
+    assert other.state == EditorTabState.BOUND
+    assert other_highlighter.dialect == "sqlite"
+    assert other_highlighter.schema_names == ({"main", "orders", "recent_orders"}, {"id"})
+
+    workbench.connect("Sales")
+    for tab in (first, second):
+        widget = workbench.editor_panel._widgets[tab.tab_id]
+        workbench.editor_panel.on_current_tab_changed(workbench.editor_panel.widget().indexOf(widget))
+        assert tab.state == EditorTabState.BOUND
+        assert widget.get_highlighter().schema_names == ({"main", "orders", "recent_orders"}, {"id"})
+        assert widget.get_sql_text() == "SELECT id FROM orders"
+
+
+class DocumentEditorWidget(DummyEditorWidget):
+    """Keep the lightweight editor harness while using a real Qt document."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.document = QTextDocument(self)
+
+    def get_document(self) -> QTextDocument:
+        return self.document
+
+    def set_sql_text(self, text: str) -> None:
+        super().set_sql_text(text)
+        self.document.setPlainText(text)
+
+
+@pytest.mark.parametrize("active_connection", ["Sales", "Finance"])
+def test_real_highlighter_follows_connection_lifecycle(
+    workbench: Workbench, monkeypatch: pytest.MonkeyPatch, active_connection: str
+) -> None:
+    monkeypatch.setattr("expo_jbm329.workbench.controllers.editor_panel_controller.EditorWidget", DocumentEditorWidget)
+    monkeypatch.setattr("expo_jbm329.workbench.controllers.editor_panel_controller.SqlHighlighter", SqlHighlighter)
+    workbench.editor_panel._highlighter_theme_service.resolve_theme = lambda: LIGHT_THEME
+    workbench.editor_panel._get_connection_engine = lambda name: "mysql" if name == "Sales" else "sqlite"
+    workbench.connect("Sales")
+    (first,) = workbench.tabs_for("Sales")
+    second = workbench.editor_panel.create_tab(connection_name="Sales")
+    workbench.connect("Finance")
+    (other,) = workbench.tabs_for("Finance")
+    for tab in (first, second, other):
+        widget = workbench.editor_panel._widgets[tab.tab_id]
+        text = 'SELECT id, `id`, "text" FROM `orders`' if tab is not other else 'SELECT id FROM "orders"'
+        widget.set_sql_text(text)
+        workbench.editor_panel.on_current_tab_changed(workbench.editor_panel.widget().indexOf(widget))
+        widget.get_highlighter().rehighlight()
+        assert document_color(widget.get_document(), "id") == LIGHT_THEME.column_ident
+
+    active_tab = first if active_connection == "Sales" else other
+    workbench.editor_panel.on_current_tab_changed(
+        workbench.editor_panel.widget().indexOf(workbench.editor_panel._widgets[active_tab.tab_id])
+    )
+    workbench.disconnect("Sales")
+
+    for tab in (first, second):
+        widget = workbench.editor_panel._widgets[tab.tab_id]
+        document = widget.get_document()
+        assert document_color(document, "id") is None
+        assert document_color(document, "`id`") is None
+        assert document_color(document, "`orders`") is None
+        assert document_color(document, '"text"') == LIGHT_THEME.string
+        assert document_color(document, "SELECT") == LIGHT_THEME.kw
+        assert widget.get_sql_text() == 'SELECT id, `id`, "text" FROM `orders`'
+    other_document = workbench.editor_panel._widgets[other.tab_id].get_document()
+    assert document_color(other_document, '"orders"') == LIGHT_THEME.table_ident
+
+    workbench.connect("Sales")
+    for tab in (first, second):
+        widget = workbench.editor_panel._widgets[tab.tab_id]
+        workbench.editor_panel.on_current_tab_changed(workbench.editor_panel.widget().indexOf(widget))
+        assert document_color(widget.get_document(), "`id`") == LIGHT_THEME.column_ident
+        assert document_color(widget.get_document(), "`orders`") == LIGHT_THEME.table_ident
+
+    workbench.disconnect("Sales")
+    widget = workbench.editor_panel._widgets[first.tab_id]
+    workbench.editor_panel.duplicate_tab(first.tab_id)
+    duplicate = workbench.editor_panel.get_active_tab()
+    assert duplicate is not None
+    duplicate_widget = workbench.editor_panel._widgets[duplicate.tab_id]
+    duplicate_widget.get_highlighter().rehighlight()
+    assert duplicate.state == EditorTabState.DISCONNECTED
+    assert document_color(duplicate_widget.get_document(), "`id`") is None
+    assert duplicate_widget.get_sql_text() == widget.get_sql_text()
+    workbench.editor_panel.bind_tab_to_connection(first.tab_id, "Finance")
+    assert first.state == EditorTabState.BOUND
+    assert document_color(widget.get_document(), "`id`") == LIGHT_THEME.quoted_ident
+    workbench.editor_panel.bind_tab_to_connection(first.tab_id, "Sales")
+    assert first.state == EditorTabState.DISCONNECTED
+    assert document_color(widget.get_document(), "`id`") is None
+    workbench.editor_panel.unbind_tab(first.tab_id)
+    assert first.state == EditorTabState.UNBOUND
+    assert document_color(widget.get_document(), "`id`") == LIGHT_THEME.quoted_ident
 
 
 def test_associating_tab_with_connected_connection_makes_it_runnable(workbench: Workbench) -> None:
