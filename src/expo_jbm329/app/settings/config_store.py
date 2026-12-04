@@ -34,6 +34,7 @@ DEFAULT_WORKBENCH_SETTINGS: JsonObject = {
     "theme": "system",
     "highlighter_theme": "system",
     "gen_top_n": 1000,
+    "open_editor_on_connect": True,
     "undo_limit_per_tab": 20,
     "max_size_allow_undo_mb": 100,
 }
@@ -325,6 +326,10 @@ def _validate_settings_inplace(s: JsonObject) -> None:
         ed.get("gen_top_n", DEFAULT_WORKBENCH_SETTINGS["gen_top_n"]),
         DEFAULT_WORKBENCH_SETTINGS["gen_top_n"],
         min_value=0,  # allow 0 to indicate "no limit"
+    )
+    ed["open_editor_on_connect"] = _coerce_bool(
+        ed.get("open_editor_on_connect", DEFAULT_WORKBENCH_SETTINGS["open_editor_on_connect"]),
+        DEFAULT_WORKBENCH_SETTINGS["open_editor_on_connect"],
     )
     ed["undo_limit_per_tab"] = _coerce_int(
         ed.get("undo_limit_per_tab", DEFAULT_WORKBENCH_SETTINGS["undo_limit_per_tab"]),
