@@ -498,6 +498,52 @@ def test_reconnecting_restores_tab_state_and_metadata(workbench: Workbench) -> N
     assert workbench.autocomplete_objects(sales_tab)
 
 
+@pytest.mark.parametrize("active_connection", ["Sales", "Finance"])
+def test_disconnect_clears_highlighter_schema_in_all_associated_tabs(
+    workbench: Workbench, active_connection: str
+) -> None:
+    workbench.editor_panel._get_connection_engine = lambda name: "mysql" if name == "Sales" else "sqlite"
+    workbench.connect("Sales")
+    (first,) = workbench.tabs_for("Sales")
+    second = workbench.editor_panel.create_tab(connection_name="Sales")
+    workbench.connect("Finance")
+    (other,) = workbench.tabs_for("Finance")
+    for tab in (first, second, other):
+        workbench.editor_panel.insert_sql_into_tab(tab, "SELECT id FROM orders")
+        workbench.editor_panel.on_current_tab_changed(
+            workbench.editor_panel.widget().indexOf(workbench.editor_panel._widgets[tab.tab_id])
+        )
+        assert workbench.editor_panel._widgets[tab.tab_id].get_highlighter().schema_names == (
+            {"main", "orders", "recent_orders"},
+            {"id"},
+        )
+    active_tab = first if active_connection == "Sales" else other
+    workbench.editor_panel.on_current_tab_changed(
+        workbench.editor_panel.widget().indexOf(workbench.editor_panel._widgets[active_tab.tab_id])
+    )
+
+    workbench.disconnect("Sales")
+
+    for tab in (first, second):
+        widget = workbench.editor_panel._widgets[tab.tab_id]
+        assert tab.state == EditorTabState.DISCONNECTED
+        assert widget.get_highlighter().dialect == "mysql"
+        assert widget.get_highlighter().schema_names == (set(), set())
+        assert widget.get_sql_text() == "SELECT id FROM orders"
+    other_highlighter = workbench.editor_panel._widgets[other.tab_id].get_highlighter()
+    assert other.state == EditorTabState.BOUND
+    assert other_highlighter.dialect == "sqlite"
+    assert other_highlighter.schema_names == ({"main", "orders", "recent_orders"}, {"id"})
+
+    workbench.connect("Sales")
+    for tab in (first, second):
+        widget = workbench.editor_panel._widgets[tab.tab_id]
+        workbench.editor_panel.on_current_tab_changed(workbench.editor_panel.widget().indexOf(widget))
+        assert tab.state == EditorTabState.BOUND
+        assert widget.get_highlighter().schema_names == ({"main", "orders", "recent_orders"}, {"id"})
+        assert widget.get_sql_text() == "SELECT id FROM orders"
+
+
 def test_associating_tab_with_connected_connection_makes_it_runnable(workbench: Workbench) -> None:
     workbench.connect("Sales")
     workbench.connect("Finance")
