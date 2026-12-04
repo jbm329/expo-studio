@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-04
+
+### Added
+- Inspect database table and view properties from the schema browser
+- Load database schemas asynchronously to keep the workbench responsive
+- Optionally open an associated SQL editor tab when connecting to a database
+- Enable console logging in packaged builds when troubleshooting
+
+### Changed
+- SCB query builder sends requests with POST to avoid URL length limits
+- Join status columns identify their source datasets and join type without overwriting existing columns
+
+### Fixed
+- Keep database connection state synchronized across the workbench and prevent unintended reconnections
+- Handle password-protected Excel workbooks gracefully
+- Safely handle mixed numeric and text columns
+- Support joins between NumPy `int64` and pandas nullable `Int64` keys
+- Keep SQL identifier highlighting consistent after disconnecting
+- Allow wrapped lint feedback in the derived-column dialog
+
 ## [1.5.0] - 2026-11-12
 
 ### Added
