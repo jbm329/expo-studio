@@ -270,8 +270,9 @@ class EditorPanelController(QWidget):
 
         title = self._tab_manager.build_tab_title(tab)
 
-        index = self._tab_widget.addTab(editor_widget, title)
+        # addTab emits currentChanged immediately when adding the first tab.
         self._widgets[tab.tab_id] = editor_widget
+        index = self._tab_widget.addTab(editor_widget, title)
         self._tab_widget.setCurrentIndex(index)
 
         editor_widget.editor_controller.resume_change()

@@ -207,7 +207,6 @@ def workbench(monkeypatch: pytest.MonkeyPatch) -> Workbench:
         get_cache_for=cache.get_cache_for,
         build_schema_dict=build_schema_dict,
         dialogs=DummyDialogService(),
-        parent=QWidget(),
     )
     editor_panel.bind_connection_provider(
         get_connections=connections.get_connection_names,
@@ -322,6 +321,43 @@ def test_disabled_preference_allows_manual_and_generated_tabs(workbench: Workben
     (generated,) = workbench.tabs_for("Finance")
     assert generated.state == EditorTabState.BOUND
     assert "SELECT" in workbench.editor_panel._widgets[generated.tab_id].get_sql_text().upper()
+
+
+def test_first_schema_generated_tab_initializes_active_connection_state(
+    workbench: Workbench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_open_editor_on_connect(workbench, False)
+    workbench.editor_panel._get_connection_engine = lambda _name: "sqlite"
+    lint = MagicMock()
+    monkeypatch.setattr(
+        "expo_jbm329.workbench.controllers.editor_panel_controller.SqlLintController",
+        lambda **_kwargs: lint,
+    )
+    run_states: list[bool] = []
+    tab_changes = MagicMock()
+    workbench.editor_panel.widget().currentChanged.connect(tab_changes)
+    workbench.editor_panel.on_active_tab_changed(lambda: run_states.append(workbench.editor_panel.can_execute_sql()))
+    workbench.connect("Sales")
+    assert workbench.editor_panel.get_active_tab() is None
+    assert run_states[-1] is False
+
+    item = workbench.object_item("Sales", group_index=0, object_index=0)
+    workbench.schema._on_item_double_clicked(item)
+
+    (tab,) = workbench.tabs_for("Sales")
+    widget = workbench.editor_panel.get_active_editor_widget()
+    assert tab_changes.call_count == 1
+    assert widget is not None
+    assert workbench.editor_panel.get_active_tab() is tab
+    assert tab.state is EditorTabState.BOUND
+    assert run_states[-1] is True
+    assert workbench.editor_panel.can_execute_sql()
+    assert "SELECT" in widget.get_sql_text().upper()
+    assert "orders" in workbench.autocomplete_objects(tab)
+    assert widget.get_highlighter().dialect == "sqlite"
+    assert widget.get_highlighter().schema_names == ({"main", "orders", "recent_orders"}, {"id"})
+    lint.set_dialect.assert_called_with("sqlite")
+    lint.set_schema.assert_called_with({"main": {"orders": ["id"], "recent_orders": []}})
 
 
 @pytest.mark.parametrize(
